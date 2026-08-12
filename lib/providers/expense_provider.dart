@@ -74,4 +74,37 @@ class ExpenseProvider extends ChangeNotifier {
     if (_expenses.length <= 5) return _expenses;
     return _expenses.sublist(0, 5);
   }
+
+  // --- Chart Helpers ---
+
+  // Get current month's expenses grouped by category
+  Map<String, double> getCategoryTotalsForCurrentMonth() {
+    final now = DateTime.now();
+    Map<String, double> totals = {};
+    
+    for (var expense in _expenses) {
+      if (expense.date.year == now.year && expense.date.month == now.month) {
+        totals[expense.category] = (totals[expense.category] ?? 0) + expense.amount;
+      }
+    }
+    return totals;
+  }
+
+  // Get highest spending category for current month
+  String get highestSpendingCategory {
+    final totals = getCategoryTotalsForCurrentMonth();
+    if (totals.isEmpty) return 'None';
+    
+    String topCategory = totals.keys.first;
+    double maxAmount = totals[topCategory]!;
+    
+    totals.forEach((key, value) {
+      if (value > maxAmount) {
+        topCategory = key;
+        maxAmount = value;
+      }
+    });
+    
+    return topCategory;
+  }
 }

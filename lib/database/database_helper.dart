@@ -1,6 +1,7 @@
 import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart';
 import '../models/expense.dart';
+import '../models/loan.dart';
 
 class DatabaseHelper {
   static final DatabaseHelper instance = DatabaseHelper._init();
@@ -20,8 +21,9 @@ class DatabaseHelper {
 
     return await openDatabase(
       path,
-      version: 1,
+      version: 2,
       onCreate: _createDB,
+      onUpgrade: _onUpgrade,
     );
   }
 
@@ -40,6 +42,32 @@ CREATE TABLE expenses (
   createdAt $textType
   )
 ''');
+
+    await db.execute('''
+CREATE TABLE loans (
+  id $idType,
+  name $textType,
+  amount $doubleType,
+  date $textType,
+  reason TEXT,
+  type $textType
+  )
+''');
+  }
+
+  Future _onUpgrade(Database db, int oldVersion, int newVersion) async {
+    if (oldVersion < 2) {
+      await db.execute('''
+CREATE TABLE loans (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  amount REAL NOT NULL,
+  date TEXT NOT NULL,
+  reason TEXT,
+  type TEXT NOT NULL
+  )
+''');
+    }
   }
 
   // Create (Add)
@@ -107,5 +135,39 @@ CREATE TABLE expenses (
   Future close() async {
     final db = await instance.database;
     db.close();
+  }
+
+  // --- LOANS CRUD ---
+
+  Future<Loan> createLoan(Loan loan) async {
+    final db = await instance.database;
+    final id = await db.insert('loans', loan.toMap());
+    return loan.copyWith(id: id);
+  }
+
+  Future<List<Loan>> readAllLoans() async {
+    final db = await instance.database;
+    const orderBy = 'date DESC';
+    final result = await db.query('loans', orderBy: orderBy);
+    return result.map((json) => Loan.fromMap(json)).toList();
+  }
+
+  Future<int> updateLoan(Loan loan) async {
+    final db = await instance.database;
+    return db.update(
+      'loans',
+      loan.toMap(),
+      where: 'id = ?',
+      whereArgs: [loan.id],
+    );
+  }
+
+  Future<int> deleteLoan(int id) async {
+    final db = await instance.database;
+    return await db.delete(
+      'loans',
+      where: 'id = ?',
+      whereArgs: [id],
+    );
   }
 }

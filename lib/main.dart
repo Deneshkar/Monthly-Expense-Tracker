@@ -13,6 +13,9 @@ import 'screens/add_expense_screen.dart';
 import 'package:provider/provider.dart';
 import 'providers/expense_provider.dart';
 import 'providers/settings_provider.dart';
+import 'providers/loan_provider.dart';
+
+import 'screens/loans_screen.dart';
 
 void main() {
   // Initialize FFI for Windows desktop support
@@ -26,6 +29,7 @@ void main() {
       providers: [
         ChangeNotifierProvider(create: (_) => ExpenseProvider()),
         ChangeNotifierProvider(create: (_) => SettingsProvider()),
+        ChangeNotifierProvider(create: (_) => LoanProvider()),
       ],
       child: const ExpenseTrackerApp(),
     ),
@@ -83,6 +87,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     const DashboardScreen(),
     const ExpensesScreen(),
     const ReportsScreen(),
+    const LoansScreen(),
     const SettingsScreen(),
   ];
 
@@ -137,6 +142,11 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                   label: Text('Reports'),
                 ),
                 NavigationRailDestination(
+                  icon: Icon(Icons.handshake_outlined),
+                  selectedIcon: Icon(Icons.handshake),
+                  label: Text('Loans'),
+                ),
+                NavigationRailDestination(
                   icon: Icon(Icons.settings_outlined),
                   selectedIcon: Icon(Icons.settings),
                   label: Text('Settings'),
@@ -180,6 +190,11 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                   icon: Icon(Icons.bar_chart_outlined),
                   activeIcon: Icon(Icons.bar_chart),
                   label: 'Reports',
+                ),
+                BottomNavigationBarItem(
+                  icon: Icon(Icons.handshake_outlined),
+                  activeIcon: Icon(Icons.handshake),
+                  label: 'Loans',
                 ),
                 BottomNavigationBarItem(
                   icon: Icon(Icons.settings_outlined),

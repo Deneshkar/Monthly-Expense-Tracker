@@ -41,6 +41,7 @@ dependencies:
   fl_chart: ^1.2.0
   intl: ^0.20.3
   provider: ^6.1.5+1
+  path: ^1.9.1
 
 dev_dependencies:
   flutter_test:

@@ -4,6 +4,8 @@ import 'package:intl/intl.dart';
 
 import '../providers/expense_provider.dart';
 import '../providers/settings_provider.dart';
+import '../providers/loan_provider.dart';
+import '../providers/auth_provider.dart';
 import '../widgets/summary_card.dart';
 import '../widgets/expense_card.dart';
 import '../utils/constants.dart';
@@ -11,15 +13,29 @@ import '../utils/constants.dart';
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({super.key});
 
+  String _getGreeting() {
+    final hour = DateTime.now().hour;
+    if (hour < 12) {
+      return 'Good Morning';
+    } else if (hour < 17) {
+      return 'Good Afternoon';
+    } else {
+      return 'Good Evening';
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final authProvider = Provider.of<AuthProvider>(context);
+    final username = authProvider.currentUser?.username ?? 'User';
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Dashboard'),
       ),
-      body: Consumer2<ExpenseProvider, SettingsProvider>(
-        builder: (context, expenseProvider, settingsProvider, child) {
-          if (expenseProvider.isLoading || settingsProvider.isLoading) {
+      body: Consumer3<ExpenseProvider, SettingsProvider, LoanProvider>(
+        builder: (context, expenseProvider, settingsProvider, loanProvider, child) {
+          if (expenseProvider.isLoading || settingsProvider.isLoading || loanProvider.isLoading) {
             return const Center(child: CircularProgressIndicator());
           }
 
@@ -42,6 +58,7 @@ class DashboardScreen extends StatelessWidget {
           return RefreshIndicator(
             onRefresh: () async {
               await expenseProvider.loadAllExpenses();
+              await loanProvider.loadAllLoans();
             },
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(16.0),
@@ -50,7 +67,7 @@ class DashboardScreen extends StatelessWidget {
                 children: [
                   // Greeting & Month
                   Text(
-                    'Good Morning 👋',
+                    '${_getGreeting()}, $username 👋',
                     style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
@@ -94,6 +111,18 @@ class DashboardScreen extends StatelessWidget {
                             amount: currencyFormat.format(remaining),
                             icon: remaining >= 0 ? Icons.check_circle : Icons.warning,
                             color: remaining >= 0 ? AppColors.success : AppColors.error,
+                          ),
+                          SummaryCard(
+                            title: 'Total Borrowed',
+                            amount: currencyFormat.format(loanProvider.totalBorrowed),
+                            icon: Icons.arrow_downward,
+                            color: AppColors.error,
+                          ),
+                          SummaryCard(
+                            title: 'Total Lent',
+                            amount: currencyFormat.format(loanProvider.totalLent),
+                            icon: Icons.arrow_upward,
+                            color: AppColors.success,
                           ),
                         ],
                       );

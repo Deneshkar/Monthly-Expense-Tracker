@@ -42,11 +42,18 @@ class LoanProvider extends ChangeNotifier {
     await loadAllLoans();
   }
 
+  // Toggle repaid status
+  Future<void> toggleRepaidStatus(Loan loan) async {
+    final updatedLoan = loan.copyWith(isRepaid: !loan.isRepaid);
+    await DatabaseHelper.instance.updateLoan(updatedLoan);
+    await loadAllLoans();
+  }
+
   // Get total borrowed
   double get totalBorrowed {
     double total = 0;
     for (var loan in _loans) {
-      if (loan.type == 'borrowed') {
+      if (loan.type == 'borrowed' && !loan.isRepaid) {
         total += loan.amount;
       }
     }
@@ -57,7 +64,7 @@ class LoanProvider extends ChangeNotifier {
   double get totalLent {
     double total = 0;
     for (var loan in _loans) {
-      if (loan.type == 'lent') {
+      if (loan.type == 'lent' && !loan.isRepaid) {
         total += loan.amount;
       }
     }

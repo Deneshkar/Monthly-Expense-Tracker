@@ -14,8 +14,10 @@ import 'package:provider/provider.dart';
 import 'providers/expense_provider.dart';
 import 'providers/settings_provider.dart';
 import 'providers/loan_provider.dart';
+import 'providers/auth_provider.dart';
 
 import 'screens/loans_screen.dart';
+import 'screens/login_screen.dart';
 
 void main() {
   // Initialize FFI for Windows desktop support
@@ -27,6 +29,7 @@ void main() {
   runApp(
     MultiProvider(
       providers: [
+        ChangeNotifierProvider(create: (_) => AuthProvider()),
         ChangeNotifierProvider(create: (_) => ExpenseProvider()),
         ChangeNotifierProvider(create: (_) => SettingsProvider()),
         ChangeNotifierProvider(create: (_) => LoanProvider()),
@@ -65,9 +68,32 @@ class ExpenseTrackerApp extends StatelessWidget {
             fontFamily: 'Roboto',
           ),
           themeMode: settings.isDarkMode ? ThemeMode.dark : ThemeMode.light,
-          home: const MainNavigationScreen(),
+          home: const AuthWrapper(),
         );
       }
+    );
+  }
+}
+
+class AuthWrapper extends StatelessWidget {
+  const AuthWrapper({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Consumer<AuthProvider>(
+      builder: (context, auth, child) {
+        if (auth.isLoading) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+
+        if (auth.isLoggedIn) {
+          return const MainNavigationScreen();
+        }
+
+        return const LoginScreen();
+      },
     );
   }
 }

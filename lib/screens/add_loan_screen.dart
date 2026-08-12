@@ -6,7 +6,8 @@ import '../providers/loan_provider.dart';
 import '../utils/constants.dart';
 
 class AddLoanScreen extends StatefulWidget {
-  const AddLoanScreen({super.key});
+  final String? defaultType;
+  const AddLoanScreen({super.key, this.defaultType});
 
   @override
   State<AddLoanScreen> createState() => _AddLoanScreenState();
@@ -20,7 +21,13 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
   final _reasonController = TextEditingController();
   
   DateTime _selectedDate = DateTime.now();
-  String _type = 'borrowed'; // 'borrowed' or 'lent'
+  late String _type; // 'borrowed' or 'lent'
+
+  @override
+  void initState() {
+    super.initState();
+    _type = widget.defaultType ?? 'borrowed';
+  }
 
   @override
   void dispose() {

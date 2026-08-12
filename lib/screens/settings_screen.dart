@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../providers/settings_provider.dart';
 import '../providers/expense_provider.dart';
+import '../providers/auth_provider.dart';
 import '../utils/constants.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -14,15 +15,37 @@ class SettingsScreen extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Settings'),
       ),
-      body: Consumer2<SettingsProvider, ExpenseProvider>(
-        builder: (context, settings, expenseProvider, child) {
+      body: Consumer3<SettingsProvider, ExpenseProvider, AuthProvider>(
+        builder: (context, settings, expenseProvider, authProvider, child) {
           if (settings.isLoading) {
             return const Center(child: CircularProgressIndicator());
           }
 
+          final user = authProvider.currentUser;
+
           return ListView(
             padding: const EdgeInsets.all(16.0),
             children: [
+              // User Profile Section
+              if (user != null) ...[
+                Card(
+                  elevation: 1,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  child: ListTile(
+                    leading: CircleAvatar(
+                      backgroundColor: AppColors.primary.withOpacity(0.1),
+                      child: const Icon(Icons.person, color: AppColors.primary),
+                    ),
+                    title: Text(
+                      user.username,
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+                    ),
+                    subtitle: Text(user.email),
+                  ),
+                ),
+                const SizedBox(height: 16),
+              ],
+
               // Theme settings
               SwitchListTile(
                 title: const Text('Dark Mode'),
@@ -72,6 +95,17 @@ class SettingsScreen extends StatelessWidget {
               ),
               const Divider(),
               
+              // Logout
+              ListTile(
+                leading: const Icon(Icons.logout, color: AppColors.error),
+                title: const Text('Logout', style: TextStyle(color: AppColors.error, fontWeight: FontWeight.bold)),
+                subtitle: const Text('Log out of your account'),
+                onTap: () {
+                  _showLogoutConfirmation(context, authProvider);
+                },
+              ),
+              const Divider(),
+
               // About
               const ListTile(
                 leading: Icon(Icons.info),
@@ -173,6 +207,32 @@ class SettingsScreen extends StatelessWidget {
                 );
               },
               child: const Text('Clear Data'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _showLogoutConfirmation(BuildContext context, AuthProvider authProvider) {
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        return AlertDialog(
+          title: const Text('Log Out'),
+          content: const Text('Are you sure you want to log out of your account?'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(backgroundColor: AppColors.error, foregroundColor: Colors.white),
+              onPressed: () {
+                Navigator.of(ctx).pop();
+                authProvider.logout();
+              },
+              child: const Text('Log Out'),
             ),
           ],
         );

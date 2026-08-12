@@ -2,6 +2,7 @@ import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart';
 import '../models/expense.dart';
 import '../models/loan.dart';
+import '../models/user.dart';
 
 class DatabaseHelper {
   static final DatabaseHelper instance = DatabaseHelper._init();
@@ -21,7 +22,7 @@ class DatabaseHelper {
 
     return await openDatabase(
       path,
-      version: 2,
+      version: 4,
       onCreate: _createDB,
       onUpgrade: _onUpgrade,
     );
@@ -50,7 +51,17 @@ CREATE TABLE loans (
   amount $doubleType,
   date $textType,
   reason TEXT,
-  type $textType
+  type $textType,
+  isRepaid INTEGER DEFAULT 0
+  )
+''');
+
+    await db.execute('''
+CREATE TABLE users (
+  id $idType,
+  username $textType,
+  email TEXT NOT NULL UNIQUE,
+  password $textType
   )
 ''');
   }
@@ -65,6 +76,19 @@ CREATE TABLE loans (
   date TEXT NOT NULL,
   reason TEXT,
   type TEXT NOT NULL
+  )
+''');
+    }
+    if (oldVersion < 3) {
+      await db.execute('ALTER TABLE loans ADD COLUMN isRepaid INTEGER DEFAULT 0');
+    }
+    if (oldVersion < 4) {
+      await db.execute('''
+CREATE TABLE users (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  username TEXT NOT NULL,
+  email TEXT NOT NULL UNIQUE,
+  password TEXT NOT NULL
   )
 ''');
     }
@@ -169,5 +193,39 @@ CREATE TABLE loans (
       where: 'id = ?',
       whereArgs: [id],
     );
+  }
+
+  // --- USER CRUD ---
+
+  Future<User> createUser(User user) async {
+    final db = await instance.database;
+    final id = await db.insert('users', user.toMap());
+    return user.copyWith(id: id);
+  }
+
+  Future<User?> getUserByEmail(String email) async {
+    final db = await instance.database;
+    final result = await db.query(
+      'users',
+      where: 'email = ?',
+      whereArgs: [email],
+    );
+    if (result.isNotEmpty) {
+      return User.fromMap(result.first);
+    }
+    return null;
+  }
+
+  Future<User?> loginUser(String email, String password) async {
+    final db = await instance.database;
+    final result = await db.query(
+      'users',
+      where: 'email = ? AND password = ?',
+      whereArgs: [email, password],
+    );
+    if (result.isNotEmpty) {
+      return User.fromMap(result.first);
+    }
+    return null;
   }
 }

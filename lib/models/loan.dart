@@ -5,6 +5,7 @@ class Loan {
   final DateTime date;
   final String? reason;
   final String type; // 'borrowed' or 'lent'
+  final bool isRepaid;
 
   Loan({
     this.id,
@@ -13,6 +14,7 @@ class Loan {
     required this.date,
     this.reason,
     required this.type,
+    this.isRepaid = false,
   });
 
   Map<String, dynamic> toMap() {
@@ -23,6 +25,7 @@ class Loan {
       'date': date.toIso8601String(),
       'reason': reason,
       'type': type,
+      'isRepaid': isRepaid ? 1 : 0,
     };
   }
 
@@ -34,6 +37,7 @@ class Loan {
       date: DateTime.parse(map['date']),
       reason: map['reason'],
       type: map['type'],
+      isRepaid: map['isRepaid'] == 1,
     );
   }
 
@@ -44,6 +48,7 @@ class Loan {
     DateTime? date,
     String? reason,
     String? type,
+    bool? isRepaid,
   }) {
     return Loan(
       id: id ?? this.id,
@@ -52,6 +57,7 @@ class Loan {
       date: date ?? this.date,
       reason: reason ?? this.reason,
       type: type ?? this.type,
+      isRepaid: isRepaid ?? this.isRepaid,
     );
   }
 }

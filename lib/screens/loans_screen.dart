@@ -34,34 +34,44 @@ class LoansScreen extends StatelessWidget {
             return TabBarView(
               children: [
                 // Borrowed Tab
-                _buildLoanList(context, borrowedLoans, loanProvider, 'You haven\'t borrowed any money.'),
+                _buildLoanList(context, borrowedLoans, loanProvider, 'You haven\'t borrowed any money.', 'borrowed'),
                 
                 // Lent Tab
-                _buildLoanList(context, lentLoans, loanProvider, 'You haven\'t lent any money.'),
+                _buildLoanList(context, lentLoans, loanProvider, 'You haven\'t lent any money.', 'lent'),
               ],
             );
           },
-        ),
-        floatingActionButton: FloatingActionButton(
-          onPressed: () {
-            Navigator.of(context).push(
-              MaterialPageRoute(builder: (context) => const AddLoanScreen()),
-            );
-          },
-          child: const Icon(Icons.add),
         ),
       ),
     );
   }
 
-  Widget _buildLoanList(BuildContext context, List loans, LoanProvider provider, String emptyMessage) {
+  Widget _buildLoanList(BuildContext context, List loans, LoanProvider provider, String emptyMessage, String defaultType) {
     if (loans.isEmpty) {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(32.0),
-          child: Text(
-            emptyMessage,
-            style: const TextStyle(color: Colors.grey),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                emptyMessage,
+                style: const TextStyle(color: Colors.grey, fontSize: 16),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 16),
+              ElevatedButton.icon(
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (context) => AddLoanScreen(defaultType: defaultType),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.add),
+                label: Text(defaultType == 'borrowed' ? 'Add Borrowed Money' : 'Add Lent Money'),
+              ),
+            ],
           ),
         ),
       );
@@ -77,8 +87,12 @@ class LoansScreen extends StatelessWidget {
           onDelete: () {
             provider.deleteLoan(loan.id!);
           },
+          onToggleRepaid: () {
+            provider.toggleRepaidStatus(loan);
+          },
         );
       },
     );
   }
 }
+

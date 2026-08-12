@@ -6,17 +6,21 @@ import '../utils/constants.dart';
 class LoanCard extends StatelessWidget {
   final Loan loan;
   final VoidCallback onDelete;
+  final VoidCallback onToggleRepaid;
 
   const LoanCard({
     super.key,
     required this.loan,
     required this.onDelete,
+    required this.onToggleRepaid,
   });
 
   @override
   Widget build(BuildContext context) {
     final bool isBorrowed = loan.type == 'borrowed';
-    final Color typeColor = isBorrowed ? AppColors.error : AppColors.success;
+    final Color typeColor = loan.isRepaid 
+        ? Colors.grey 
+        : (isBorrowed ? AppColors.error : AppColors.success);
     final IconData typeIcon = isBorrowed ? Icons.arrow_downward : Icons.arrow_upward;
 
     return Card(
@@ -34,7 +38,12 @@ class LoanCard extends StatelessWidget {
         ),
         title: Text(
           loan.name,
-          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+          style: TextStyle(
+            fontWeight: FontWeight.bold, 
+            fontSize: 16,
+            decoration: loan.isRepaid ? TextDecoration.lineThrough : null,
+            color: loan.isRepaid ? Colors.grey : null,
+          ),
         ),
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -61,7 +70,14 @@ class LoanCard extends StatelessWidget {
                 fontWeight: FontWeight.bold,
                 fontSize: 16,
                 color: typeColor,
+                decoration: loan.isRepaid ? TextDecoration.lineThrough : null,
               ),
+            ),
+            Checkbox(
+              value: loan.isRepaid,
+              onChanged: (value) {
+                onToggleRepaid();
+              },
             ),
             IconButton(
               icon: const Icon(Icons.delete_outline, color: Colors.grey),

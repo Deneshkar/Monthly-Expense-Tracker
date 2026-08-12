@@ -1,0 +1,188 @@
+import 'package:flutter/material.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'dart:io' show Platform;
+import 'package:flutter/foundation.dart' show kIsWeb;
+
+import 'utils/constants.dart';
+import 'screens/dashboard_screen.dart';
+import 'screens/expenses_screen.dart';
+import 'screens/reports_screen.dart';
+import 'screens/settings_screen.dart';
+import 'screens/add_expense_screen.dart';
+
+import 'package:provider/provider.dart';
+import 'providers/expense_provider.dart';
+
+void main() {
+  // Initialize FFI for Windows desktop support
+  if (!kIsWeb && (Platform.isWindows || Platform.isLinux)) {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+  }
+  
+  runApp(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => ExpenseProvider()),
+      ],
+      child: const ExpenseTrackerApp(),
+    ),
+  );
+}
+
+class ExpenseTrackerApp extends StatelessWidget {
+  const ExpenseTrackerApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Expense Tracker',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: AppColors.primary,
+          brightness: Brightness.light,
+          background: AppColors.backgroundLight,
+        ),
+        useMaterial3: true,
+        fontFamily: 'Roboto', // Simple default font
+      ),
+      darkTheme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: AppColors.primary,
+          brightness: Brightness.dark,
+          background: AppColors.backgroundDark,
+        ),
+        useMaterial3: true,
+        fontFamily: 'Roboto',
+      ),
+      themeMode: ThemeMode.system, // We will make this configurable in settings later
+      home: const MainNavigationScreen(),
+    );
+  }
+}
+
+class MainNavigationScreen extends StatefulWidget {
+  const MainNavigationScreen({super.key});
+
+  @override
+  State<MainNavigationScreen> createState() => _MainNavigationScreenState();
+}
+
+class _MainNavigationScreenState extends State<MainNavigationScreen> {
+  int _selectedIndex = 0;
+
+  // List of screens for the main navigation
+  final List<Widget> _screens = [
+    const DashboardScreen(),
+    const ExpensesScreen(),
+    const ReportsScreen(),
+    const SettingsScreen(),
+  ];
+
+  void _onItemTapped(int index) {
+    setState(() {
+      _selectedIndex = index;
+    });
+  }
+
+  void _openAddExpenseScreen() {
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (context) => const AddExpenseScreen()),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Determine if the screen is wide enough for a sidebar (desktop layout)
+    final bool isDesktop = MediaQuery.of(context).size.width > 600;
+
+    return Scaffold(
+      body: Row(
+        children: [
+          // NavigationRail for Desktop
+          if (isDesktop)
+            NavigationRail(
+              selectedIndex: _selectedIndex,
+              onDestinationSelected: _onItemTapped,
+              labelType: NavigationRailLabelType.all,
+              leading: Padding(
+                padding: const EdgeInsets.only(bottom: 16.0, top: 8.0),
+                child: FloatingActionButton(
+                  elevation: 0,
+                  onPressed: _openAddExpenseScreen,
+                  child: const Icon(Icons.add),
+                ),
+              ),
+              destinations: const [
+                NavigationRailDestination(
+                  icon: Icon(Icons.dashboard_outlined),
+                  selectedIcon: Icon(Icons.dashboard),
+                  label: Text('Dashboard'),
+                ),
+                NavigationRailDestination(
+                  icon: Icon(Icons.list_alt_outlined),
+                  selectedIcon: Icon(Icons.list_alt),
+                  label: Text('Expenses'),
+                ),
+                NavigationRailDestination(
+                  icon: Icon(Icons.bar_chart_outlined),
+                  selectedIcon: Icon(Icons.bar_chart),
+                  label: Text('Reports'),
+                ),
+                NavigationRailDestination(
+                  icon: Icon(Icons.settings_outlined),
+                  selectedIcon: Icon(Icons.settings),
+                  label: Text('Settings'),
+                ),
+              ],
+            ),
+          
+          // Main content area
+          Expanded(
+            child: _screens[_selectedIndex],
+          ),
+        ],
+      ),
+      
+      // Floating Action Button for Mobile
+      floatingActionButton: !isDesktop
+          ? FloatingActionButton(
+              onPressed: _openAddExpenseScreen,
+              child: const Icon(Icons.add),
+            )
+          : null,
+          
+      // Bottom Navigation Bar for Mobile
+      bottomNavigationBar: !isDesktop
+          ? BottomNavigationBar(
+              type: BottomNavigationBarType.fixed,
+              currentIndex: _selectedIndex,
+              onTap: _onItemTapped,
+              items: const [
+                BottomNavigationBarItem(
+                  icon: Icon(Icons.dashboard_outlined),
+                  activeIcon: Icon(Icons.dashboard),
+                  label: 'Dashboard',
+                ),
+                BottomNavigationBarItem(
+                  icon: Icon(Icons.list_alt_outlined),
+                  activeIcon: Icon(Icons.list_alt),
+                  label: 'Expenses',
+                ),
+                BottomNavigationBarItem(
+                  icon: Icon(Icons.bar_chart_outlined),
+                  activeIcon: Icon(Icons.bar_chart),
+                  label: 'Reports',
+                ),
+                BottomNavigationBarItem(
+                  icon: Icon(Icons.settings_outlined),
+                  activeIcon: Icon(Icons.settings),
+                  label: 'Settings',
+                ),
+              ],
+            )
+          : null,
+    );
+  }
+}

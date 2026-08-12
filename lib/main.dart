@@ -12,6 +12,7 @@ import 'screens/add_expense_screen.dart';
 
 import 'package:provider/provider.dart';
 import 'providers/expense_provider.dart';
+import 'providers/settings_provider.dart';
 
 void main() {
   // Initialize FFI for Windows desktop support
@@ -24,6 +25,7 @@ void main() {
     MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => ExpenseProvider()),
+        ChangeNotifierProvider(create: (_) => SettingsProvider()),
       ],
       child: const ExpenseTrackerApp(),
     ),

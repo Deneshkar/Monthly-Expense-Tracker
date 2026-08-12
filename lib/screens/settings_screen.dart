@@ -121,7 +121,7 @@ class SettingsScreen extends StatelessWidget {
               // About
               const ListTile(
                 leading: Icon(Icons.info, color: AppColors.primary),
-                title: Text('Monthly Expense Tracker', style: TextStyle(fontWeight: FontWeight.bold)),
+                title: Text('SpendWise', style: TextStyle(fontWeight: FontWeight.bold)),
                 subtitle: Text('v1.1.0\n© Deneshkar DK'),
                 isThreeLine: true,
               ),

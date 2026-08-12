@@ -30,9 +30,15 @@ void main() {
     MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => AuthProvider()),
-        ChangeNotifierProvider(create: (_) => ExpenseProvider()),
+        ChangeNotifierProxyProvider<AuthProvider, ExpenseProvider>(
+          create: (_) => ExpenseProvider(),
+          update: (_, auth, expense) => expense!..updateUserId(auth.currentUser?.id),
+        ),
+        ChangeNotifierProxyProvider<AuthProvider, LoanProvider>(
+          create: (_) => LoanProvider(),
+          update: (_, auth, loan) => loan!..updateUserId(auth.currentUser?.id),
+        ),
         ChangeNotifierProvider(create: (_) => SettingsProvider()),
-        ChangeNotifierProvider(create: (_) => LoanProvider()),
       ],
       child: const ExpenseTrackerApp(),
     ),
@@ -47,7 +53,7 @@ class ExpenseTrackerApp extends StatelessWidget {
     return Consumer<SettingsProvider>(
       builder: (context, settings, child) {
         return MaterialApp(
-          title: 'Expense Tracker',
+          title: 'SpendWise',
           debugShowCheckedModeBanner: false,
           theme: ThemeData(
             colorScheme: ColorScheme.fromSeed(

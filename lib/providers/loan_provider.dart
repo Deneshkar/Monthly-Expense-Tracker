@@ -9,16 +9,29 @@ class LoanProvider extends ChangeNotifier {
   bool _isLoading = false;
   bool get isLoading => _isLoading;
 
-  LoanProvider() {
-    loadAllLoans();
+  int? _currentUserId;
+
+  LoanProvider();
+
+  void updateUserId(int? userId) {
+    if (_currentUserId != userId) {
+      _currentUserId = userId;
+      loadAllLoans();
+    }
   }
 
   // Load all loans from the database
   Future<void> loadAllLoans() async {
+    if (_currentUserId == null) {
+      _loans = [];
+      notifyListeners();
+      return;
+    }
+
     _isLoading = true;
     notifyListeners();
 
-    _loans = await DatabaseHelper.instance.readAllLoans();
+    _loans = await DatabaseHelper.instance.readAllLoans(_currentUserId!);
     
     _isLoading = false;
     notifyListeners();
@@ -26,7 +39,9 @@ class LoanProvider extends ChangeNotifier {
 
   // Add a new loan
   Future<void> addLoan(Loan loan) async {
-    await DatabaseHelper.instance.createLoan(loan);
+    if (_currentUserId == null) return;
+    final loanWithUser = loan.copyWith(userId: _currentUserId);
+    await DatabaseHelper.instance.createLoan(loanWithUser);
     await loadAllLoans();
   }
 

@@ -22,7 +22,7 @@ class DatabaseHelper {
 
     return await openDatabase(
       path,
-      version: 4,
+      version: 5,
       onCreate: _createDB,
       onUpgrade: _onUpgrade,
     );
@@ -36,6 +36,7 @@ class DatabaseHelper {
     await db.execute('''
 CREATE TABLE expenses (
   id $idType,
+  userId INTEGER,
   amount $doubleType,
   category $textType,
   description $textType,
@@ -47,6 +48,7 @@ CREATE TABLE expenses (
     await db.execute('''
 CREATE TABLE loans (
   id $idType,
+  userId INTEGER,
   name $textType,
   amount $doubleType,
   date $textType,
@@ -92,6 +94,10 @@ CREATE TABLE users (
   )
 ''');
     }
+    if (oldVersion < 5) {
+      await db.execute('ALTER TABLE expenses ADD COLUMN userId INTEGER DEFAULT 1');
+      await db.execute('ALTER TABLE loans ADD COLUMN userId INTEGER DEFAULT 1');
+    }
   }
 
   // Create (Add)
@@ -102,15 +108,20 @@ CREATE TABLE users (
   }
 
   // Read (Get All)
-  Future<List<Expense>> readAllExpenses() async {
+  Future<List<Expense>> readAllExpenses(int userId) async {
     final db = await instance.database;
     const orderBy = 'date DESC, createdAt DESC';
-    final result = await db.query('expenses', orderBy: orderBy);
+    final result = await db.query(
+      'expenses',
+      where: 'userId = ? OR userId IS NULL',
+      whereArgs: [userId],
+      orderBy: orderBy
+    );
     return result.map((json) => Expense.fromMap(json)).toList();
   }
 
   // Read (Get by Month and Year)
-  Future<List<Expense>> readExpensesByMonth(int year, int month) async {
+  Future<List<Expense>> readExpensesByMonth(int year, int month, int userId) async {
     final db = await instance.database;
     final startDate = DateTime(year, month, 1).toIso8601String();
     
@@ -121,8 +132,8 @@ CREATE TABLE users (
 
     final result = await db.query(
       'expenses',
-      where: 'date >= ? AND date < ?',
-      whereArgs: [startDate, endDate],
+      where: '(userId = ? OR userId IS NULL) AND date >= ? AND date < ?',
+      whereArgs: [userId, startDate, endDate],
       orderBy: 'date DESC',
     );
     return result.map((json) => Expense.fromMap(json)).toList();
@@ -149,10 +160,10 @@ CREATE TABLE users (
     );
   }
 
-  // Clear all data (Requested in Settings)
-  Future<void> clearAll() async {
+  // Clear all data for a specific user (Requested in Settings)
+  Future<void> clearAll(int userId) async {
     final db = await instance.database;
-    await db.delete('expenses');
+    await db.delete('expenses', where: 'userId = ? OR userId IS NULL', whereArgs: [userId]);
   }
 
   // Close database
@@ -169,10 +180,15 @@ CREATE TABLE users (
     return loan.copyWith(id: id);
   }
 
-  Future<List<Loan>> readAllLoans() async {
+  Future<List<Loan>> readAllLoans(int userId) async {
     final db = await instance.database;
     const orderBy = 'date DESC';
-    final result = await db.query('loans', orderBy: orderBy);
+    final result = await db.query(
+      'loans',
+      where: 'userId = ? OR userId IS NULL',
+      whereArgs: [userId],
+      orderBy: orderBy
+    );
     return result.map((json) => Loan.fromMap(json)).toList();
   }
 

@@ -1,5 +1,6 @@
 class Loan {
   final int? id;
+  final int? userId;
   final String name;
   final double amount;
   final DateTime date;
@@ -9,6 +10,7 @@ class Loan {
 
   Loan({
     this.id,
+    this.userId,
     required this.name,
     required this.amount,
     required this.date,
@@ -20,6 +22,7 @@ class Loan {
   Map<String, dynamic> toMap() {
     return {
       'id': id,
+      'userId': userId,
       'name': name,
       'amount': amount,
       'date': date.toIso8601String(),
@@ -32,6 +35,7 @@ class Loan {
   factory Loan.fromMap(Map<String, dynamic> map) {
     return Loan(
       id: map['id'],
+      userId: map['userId'],
       name: map['name'],
       amount: map['amount'],
       date: DateTime.parse(map['date']),
@@ -43,6 +47,7 @@ class Loan {
 
   Loan copyWith({
     int? id,
+    int? userId,
     String? name,
     double? amount,
     DateTime? date,
@@ -52,6 +57,7 @@ class Loan {
   }) {
     return Loan(
       id: id ?? this.id,
+      userId: userId ?? this.userId,
       name: name ?? this.name,
       amount: amount ?? this.amount,
       date: date ?? this.date,

@@ -9,16 +9,30 @@ class ExpenseProvider extends ChangeNotifier {
   bool _isLoading = false;
   bool get isLoading => _isLoading;
 
-  ExpenseProvider() {
-    loadAllExpenses();
+  int? _currentUserId;
+
+  // We no longer load automatically in constructor since we need userId
+  ExpenseProvider();
+
+  void updateUserId(int? userId) {
+    if (_currentUserId != userId) {
+      _currentUserId = userId;
+      loadAllExpenses();
+    }
   }
 
   // Load all expenses from the database
   Future<void> loadAllExpenses() async {
+    if (_currentUserId == null) {
+      _expenses = [];
+      notifyListeners();
+      return;
+    }
+
     _isLoading = true;
     notifyListeners();
 
-    _expenses = await DatabaseHelper.instance.readAllExpenses();
+    _expenses = await DatabaseHelper.instance.readAllExpenses(_currentUserId!);
     
     _isLoading = false;
     notifyListeners();
@@ -26,7 +40,9 @@ class ExpenseProvider extends ChangeNotifier {
 
   // Add a new expense
   Future<void> addExpense(Expense expense) async {
-    await DatabaseHelper.instance.create(expense);
+    if (_currentUserId == null) return;
+    final expWithUser = expense.copyWith(userId: _currentUserId);
+    await DatabaseHelper.instance.create(expWithUser);
     // Reload the list to keep it sorted and fresh
     await loadAllExpenses();
   }
@@ -45,7 +61,8 @@ class ExpenseProvider extends ChangeNotifier {
 
   // Clear all expenses
   Future<void> clearAllExpenses() async {
-    await DatabaseHelper.instance.clearAll();
+    if (_currentUserId == null) return;
+    await DatabaseHelper.instance.clearAll(_currentUserId!);
     _expenses.clear();
     notifyListeners();
   }

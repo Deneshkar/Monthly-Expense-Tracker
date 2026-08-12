@@ -13,16 +13,31 @@ class SettingsProvider extends ChangeNotifier {
   bool get isDarkMode => _isDarkMode;
   bool get isLoading => _isLoading;
 
+  int? _currentUserId;
+
   SettingsProvider() {
     _loadSettings();
+  }
+
+  void updateUserId(int? userId) {
+    if (_currentUserId != userId) {
+      _currentUserId = userId;
+      _loadSettings();
+    }
   }
 
   Future<void> _loadSettings() async {
     final prefs = await SharedPreferences.getInstance();
     
-    _monthlyBudget = prefs.getDouble('monthlyBudget') ?? 50000.0;
-    _currency = prefs.getString('currency') ?? 'LKR (Rs.)';
-    _isDarkMode = prefs.getBool('isDarkMode') ?? false;
+    final budgetKey = _currentUserId != null ? 'monthlyBudget_$_currentUserId' : 'monthlyBudget';
+    final currencyKey = _currentUserId != null ? 'currency_$_currentUserId' : 'currency';
+    
+    final globalBudget = prefs.getDouble('monthlyBudget');
+    final globalCurrency = prefs.getString('currency');
+
+    _monthlyBudget = prefs.getDouble(budgetKey) ?? globalBudget ?? 50000.0;
+    _currency = prefs.getString(currencyKey) ?? globalCurrency ?? 'LKR (Rs.)';
+    _isDarkMode = prefs.getBool('isDarkMode') ?? false; // Dark mode can remain global
     
     _isLoading = false;
     notifyListeners();
@@ -33,7 +48,8 @@ class SettingsProvider extends ChangeNotifier {
     notifyListeners();
     
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setDouble('monthlyBudget', budget);
+    final budgetKey = _currentUserId != null ? 'monthlyBudget_$_currentUserId' : 'monthlyBudget';
+    await prefs.setDouble(budgetKey, budget);
   }
 
   Future<void> setCurrency(String currency) async {
@@ -41,7 +57,8 @@ class SettingsProvider extends ChangeNotifier {
     notifyListeners();
     
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('currency', currency);
+    final currencyKey = _currentUserId != null ? 'currency_$_currentUserId' : 'currency';
+    await prefs.setString(currencyKey, currency);
   }
 
   Future<void> toggleDarkMode(bool isDark) async {

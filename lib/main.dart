@@ -38,7 +38,10 @@ void main() {
           create: (_) => LoanProvider(),
           update: (_, auth, loan) => loan!..updateUserId(auth.currentUser?.id),
         ),
-        ChangeNotifierProvider(create: (_) => SettingsProvider()),
+        ChangeNotifierProxyProvider<AuthProvider, SettingsProvider>(
+          create: (_) => SettingsProvider(),
+          update: (_, auth, settings) => settings!..updateUserId(auth.currentUser?.id),
+        ),
       ],
       child: const ExpenseTrackerApp(),
     ),

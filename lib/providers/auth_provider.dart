@@ -84,6 +84,32 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  // Update Profile
+  Future<String?> updateProfile(String username, String email, String password) async {
+    if (_currentUser == null) return 'No user logged in.';
+    try {
+      // Check if email changed and if the new email is already taken
+      if (email != _currentUser!.email) {
+        final existing = await DatabaseHelper.instance.getUserByEmail(email);
+        if (existing != null) {
+          return 'An account with this email already exists.';
+        }
+      }
+
+      final updatedUser = _currentUser!.copyWith(
+        username: username,
+        email: email,
+        password: password,
+      );
+
+      await DatabaseHelper.instance.updateUser(updatedUser);
+      await _saveSession(updatedUser);
+      return null;
+    } catch (e) {
+      return 'Failed to update profile.';
+    }
+  }
+
   // Logout
   Future<void> logout() async {
     final prefs = await SharedPreferences.getInstance();

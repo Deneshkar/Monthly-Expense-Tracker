@@ -228,4 +228,14 @@ CREATE TABLE users (
     }
     return null;
   }
+
+  Future<int> updateUser(User user) async {
+    final db = await instance.database;
+    return db.update(
+      'users',
+      user.toMap(),
+      where: 'id = ?',
+      whereArgs: [user.id],
+    );
+  }
 }

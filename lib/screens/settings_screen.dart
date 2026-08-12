@@ -5,6 +5,7 @@ import '../providers/settings_provider.dart';
 import '../providers/expense_provider.dart';
 import '../providers/auth_provider.dart';
 import '../utils/constants.dart';
+import 'edit_profile_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -31,16 +32,27 @@ class SettingsScreen extends StatelessWidget {
                 Card(
                   elevation: 1,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  child: ListTile(
-                    leading: CircleAvatar(
-                      backgroundColor: AppColors.primary.withOpacity(0.1),
-                      child: const Icon(Icons.person, color: AppColors.primary),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (context) => const EditProfileScreen(),
+                        ),
+                      );
+                    },
+                    child: ListTile(
+                      leading: CircleAvatar(
+                        backgroundColor: AppColors.primary.withOpacity(0.1),
+                        child: const Icon(Icons.person, color: AppColors.primary),
+                      ),
+                      title: Text(
+                        user.username,
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+                      ),
+                      subtitle: Text(user.email),
+                      trailing: const Icon(Icons.edit, size: 20, color: Colors.grey),
                     ),
-                    title: Text(
-                      user.username,
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
-                    ),
-                    subtitle: Text(user.email),
                   ),
                 ),
                 const SizedBox(height: 16),

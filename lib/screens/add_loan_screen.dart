@@ -7,7 +7,8 @@ import '../utils/constants.dart';
 
 class AddLoanScreen extends StatefulWidget {
   final String? defaultType;
-  const AddLoanScreen({super.key, this.defaultType});
+  final Loan? existingLoan;
+  const AddLoanScreen({super.key, this.defaultType, this.existingLoan});
 
   @override
   State<AddLoanScreen> createState() => _AddLoanScreenState();
@@ -18,6 +19,7 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
   
   final _nameController = TextEditingController();
   final _amountController = TextEditingController();
+  final _paidAmountController = TextEditingController();
   final _reasonController = TextEditingController();
   
   DateTime _selectedDate = DateTime.now();
@@ -27,12 +29,23 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
   void initState() {
     super.initState();
     _type = widget.defaultType ?? 'borrowed';
+    
+    if (widget.existingLoan != null) {
+      final loan = widget.existingLoan!;
+      _nameController.text = loan.name;
+      _amountController.text = loan.amount.toString();
+      _paidAmountController.text = loan.paidAmount > 0 ? loan.paidAmount.toString() : '';
+      _reasonController.text = loan.reason ?? '';
+      _selectedDate = loan.date;
+      _type = loan.type;
+    }
   }
 
   @override
   void dispose() {
     _nameController.dispose();
     _amountController.dispose();
+    _paidAmountController.dispose();
     _reasonController.dispose();
     super.dispose();
   }
@@ -56,6 +69,7 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
   void _saveLoan() {
     if (_formKey.currentState!.validate()) {
       final enteredAmount = double.tryParse(_amountController.text);
+      final enteredPaidAmount = double.tryParse(_paidAmountController.text) ?? 0.0;
       
       if (enteredAmount == null || enteredAmount <= 0) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -63,16 +77,32 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
         );
         return;
       }
+      
+      if (enteredPaidAmount < 0 || enteredPaidAmount > enteredAmount) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Paid amount must be between 0 and total amount.')),
+        );
+        return;
+      }
 
-      final newLoan = Loan(
+      final loanData = Loan(
+        id: widget.existingLoan?.id,
+        userId: widget.existingLoan?.userId,
         name: _nameController.text.trim(),
         amount: enteredAmount,
+        paidAmount: enteredPaidAmount,
         date: _selectedDate,
         reason: _reasonController.text.trim().isEmpty ? null : _reasonController.text.trim(),
         type: _type,
+        isRepaid: widget.existingLoan?.isRepaid ?? false,
       );
 
-      Provider.of<LoanProvider>(context, listen: false).addLoan(newLoan);
+      final provider = Provider.of<LoanProvider>(context, listen: false);
+      if (widget.existingLoan != null) {
+        provider.updateLoan(loanData);
+      } else {
+        provider.addLoan(loanData);
+      }
       
       Navigator.of(context).pop();
     }
@@ -80,9 +110,10 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isEditing = widget.existingLoan != null;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Add Loan/Debt'),
+        title: Text(isEditing ? 'Edit Loan/Debt' : 'Add Loan/Debt'),
       ),
       body: Center(
         child: ConstrainedBox(
@@ -100,30 +131,46 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      // Type Toggle
-                      Center(
-                        child: SegmentedButton<String>(
-                          segments: const [
-                            ButtonSegment(
-                              value: 'borrowed',
-                              label: Text('I Borrowed'),
-                              icon: Icon(Icons.arrow_downward),
-                            ),
-                            ButtonSegment(
-                              value: 'lent',
-                              label: Text('I Lent'),
-                              icon: Icon(Icons.arrow_upward),
-                            ),
-                          ],
-                          selected: {_type},
-                          onSelectionChanged: (Set<String> newSelection) {
-                            setState(() {
-                              _type = newSelection.first;
-                            });
-                          },
+                      // Type Toggle (only when adding a new record)
+                      if (!isEditing) ...[
+                        Center(
+                          child: SegmentedButton<String>(
+                            segments: const [
+                              ButtonSegment(
+                                value: 'borrowed',
+                                label: Text('I Borrowed'),
+                                icon: Icon(Icons.arrow_downward),
+                              ),
+                              ButtonSegment(
+                                value: 'lent',
+                                label: Text('I Lent'),
+                                icon: Icon(Icons.arrow_upward),
+                              ),
+                            ],
+                            selected: {_type},
+                            onSelectionChanged: (Set<String> newSelection) {
+                              setState(() {
+                                _type = newSelection.first;
+                              });
+                            },
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 24),
+                        const SizedBox(height: 24),
+                      ] else ...[
+                        Center(
+                          child: Chip(
+                            label: Text(_type == 'borrowed' ? 'Borrowed Money' : 'Lent Money'),
+                            avatar: Icon(_type == 'borrowed' ? Icons.arrow_downward : Icons.arrow_upward, size: 16),
+                            backgroundColor: (_type == 'borrowed' ? AppColors.error : AppColors.success).withOpacity(0.1),
+                            labelStyle: TextStyle(
+                              color: _type == 'borrowed' ? AppColors.error : AppColors.success,
+                              fontWeight: FontWeight.bold,
+                            ),
+                            side: BorderSide.none,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                      ],
 
                       // Name Field
                       TextFormField(
@@ -146,7 +193,7 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
                         controller: _amountController,
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
                         decoration: const InputDecoration(
-                          labelText: 'Amount',
+                          labelText: 'Total Amount',
                           prefixText: 'Rs. ',
                           border: OutlineInputBorder(),
                         ),
@@ -160,6 +207,18 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
                           }
                           return null;
                         },
+                      ),
+                      const SizedBox(height: 16),
+                      
+                      // Paid Amount Field
+                      TextFormField(
+                        controller: _paidAmountController,
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        decoration: const InputDecoration(
+                          labelText: 'Paid/Returned Amount (Optional)',
+                          prefixText: 'Rs. ',
+                          border: OutlineInputBorder(),
+                        ),
                       ),
                       const SizedBox(height: 16),
                       
@@ -202,9 +261,9 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
                             borderRadius: BorderRadius.circular(12),
                           ),
                         ),
-                        child: const Text(
-                          'Save Record',
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                        child: Text(
+                          isEditing ? 'Update Record' : 'Save Record',
+                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                         ),
                       ),
                     ],

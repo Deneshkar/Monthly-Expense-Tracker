@@ -3,6 +3,7 @@ class Loan {
   final int? userId;
   final String name;
   final double amount;
+  final double paidAmount;
   final DateTime date;
   final String? reason;
   final String type; // 'borrowed' or 'lent'
@@ -13,6 +14,7 @@ class Loan {
     this.userId,
     required this.name,
     required this.amount,
+    this.paidAmount = 0.0,
     required this.date,
     this.reason,
     required this.type,
@@ -25,6 +27,7 @@ class Loan {
       'userId': userId,
       'name': name,
       'amount': amount,
+      'paidAmount': paidAmount,
       'date': date.toIso8601String(),
       'reason': reason,
       'type': type,
@@ -38,6 +41,7 @@ class Loan {
       userId: map['userId'],
       name: map['name'],
       amount: map['amount'],
+      paidAmount: map['paidAmount'] ?? 0.0,
       date: DateTime.parse(map['date']),
       reason: map['reason'],
       type: map['type'],
@@ -50,6 +54,7 @@ class Loan {
     int? userId,
     String? name,
     double? amount,
+    double? paidAmount,
     DateTime? date,
     String? reason,
     String? type,
@@ -60,6 +65,7 @@ class Loan {
       userId: userId ?? this.userId,
       name: name ?? this.name,
       amount: amount ?? this.amount,
+      paidAmount: paidAmount ?? this.paidAmount,
       date: date ?? this.date,
       reason: reason ?? this.reason,
       type: type ?? this.type,

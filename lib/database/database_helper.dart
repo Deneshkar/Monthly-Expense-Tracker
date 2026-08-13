@@ -22,7 +22,7 @@ class DatabaseHelper {
 
     return await openDatabase(
       path,
-      version: 5,
+      version: 6,
       onCreate: _createDB,
       onUpgrade: _onUpgrade,
     );
@@ -51,6 +51,7 @@ CREATE TABLE loans (
   userId INTEGER,
   name $textType,
   amount $doubleType,
+  paidAmount REAL DEFAULT 0.0,
   date $textType,
   reason TEXT,
   type $textType,
@@ -97,6 +98,9 @@ CREATE TABLE users (
     if (oldVersion < 5) {
       await db.execute('ALTER TABLE expenses ADD COLUMN userId INTEGER DEFAULT 1');
       await db.execute('ALTER TABLE loans ADD COLUMN userId INTEGER DEFAULT 1');
+    }
+    if (oldVersion < 6) {
+      await db.execute('ALTER TABLE loans ADD COLUMN paidAmount REAL DEFAULT 0.0');
     }
   }
 

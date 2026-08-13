@@ -69,7 +69,7 @@ class LoanProvider extends ChangeNotifier {
     double total = 0;
     for (var loan in _loans) {
       if (loan.type == 'borrowed' && !loan.isRepaid) {
-        total += loan.amount;
+        total += (loan.amount - loan.paidAmount);
       }
     }
     return total;
@@ -80,7 +80,7 @@ class LoanProvider extends ChangeNotifier {
     double total = 0;
     for (var loan in _loans) {
       if (loan.type == 'lent' && !loan.isRepaid) {
-        total += loan.amount;
+        total += (loan.amount - loan.paidAmount);
       }
     }
     return total;

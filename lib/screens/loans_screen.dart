@@ -101,6 +101,16 @@ class LoansScreen extends StatelessWidget {
         final loan = loans[index];
         return LoanCard(
           loan: loan,
+          onTap: () {
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (context) => AddLoanScreen(
+                  defaultType: loan.type,
+                  existingLoan: loan,
+                ),
+              ),
+            );
+          },
           onDelete: () {
             provider.deleteLoan(loan.id!);
           },

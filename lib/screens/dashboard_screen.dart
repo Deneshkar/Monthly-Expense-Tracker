@@ -9,6 +9,7 @@ import '../providers/auth_provider.dart';
 import '../widgets/summary_card.dart';
 import '../widgets/expense_card.dart';
 import '../utils/constants.dart';
+import 'add_expense_screen.dart';
 
 class DashboardScreen extends StatelessWidget {
   final VoidCallback? onNavigateToExpenses;
@@ -201,7 +202,14 @@ class DashboardScreen extends StatelessWidget {
                           onDelete: () {
                             expenseProvider.deleteExpense(expense.id!);
                           },
-                          onEdit: () {},
+                          onEdit: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => AddExpenseScreen(expense: expense),
+                              ),
+                            );
+                          },
                         );
                       },
                     ),

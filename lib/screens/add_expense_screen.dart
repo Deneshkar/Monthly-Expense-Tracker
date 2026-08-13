@@ -6,7 +6,9 @@ import '../providers/expense_provider.dart';
 import '../utils/constants.dart';
 
 class AddExpenseScreen extends StatefulWidget {
-  const AddExpenseScreen({super.key});
+  final Expense? expense;
+  
+  const AddExpenseScreen({super.key, this.expense});
 
   @override
   State<AddExpenseScreen> createState() => _AddExpenseScreenState();
@@ -20,6 +22,17 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
   
   String _selectedCategory = AppCategories.other;
   DateTime _selectedDate = DateTime.now();
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.expense != null) {
+      _amountController.text = widget.expense!.amount.toString();
+      _descriptionController.text = widget.expense!.description;
+      _selectedCategory = widget.expense!.category;
+      _selectedDate = widget.expense!.date;
+    }
+  }
 
   @override
   void dispose() {
@@ -56,16 +69,22 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
         return;
       }
 
-      final newExpense = Expense(
+      final expenseToSave = Expense(
+        id: widget.expense?.id,
+        userId: widget.expense?.userId,
         amount: enteredAmount,
         category: _selectedCategory,
         description: _descriptionController.text.trim(),
         date: _selectedDate,
-        createdAt: DateTime.now(),
+        createdAt: widget.expense?.createdAt ?? DateTime.now(),
       );
 
       // Save using Provider
-      Provider.of<ExpenseProvider>(context, listen: false).addExpense(newExpense);
+      if (widget.expense != null) {
+        Provider.of<ExpenseProvider>(context, listen: false).updateExpense(expenseToSave);
+      } else {
+        Provider.of<ExpenseProvider>(context, listen: false).addExpense(expenseToSave);
+      }
       
       // Close the screen
       Navigator.of(context).pop();
@@ -77,7 +96,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
     // Layout constraints to ensure it looks good on wide screens (desktop)
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Add Expense'),
+        title: Text(widget.expense != null ? 'Edit Expense' : 'Add Expense'),
       ),
       body: Center(
         child: ConstrainedBox(
@@ -195,9 +214,9 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
                             borderRadius: BorderRadius.circular(12),
                           ),
                         ),
-                        child: const Text(
-                          'Save Expense',
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                        child: Text(
+                          widget.expense != null ? 'Update Expense' : 'Save Expense',
+                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                         ),
                       ),
                     ],

@@ -22,6 +22,7 @@ class ExpenseCard extends StatelessWidget {
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: ListTile(
+        onTap: onEdit,
         contentPadding: const EdgeInsets.all(12),
         leading: CircleAvatar(
           backgroundColor: AppColors.primary.withOpacity(0.1),

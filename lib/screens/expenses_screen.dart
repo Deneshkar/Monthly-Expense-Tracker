@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../providers/expense_provider.dart';
 import '../widgets/expense_card.dart';
 import '../utils/constants.dart';
+import 'add_expense_screen.dart';
 
 class ExpensesScreen extends StatefulWidget {
   const ExpensesScreen({super.key});
@@ -82,7 +83,12 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                   );
                 },
                 onEdit: () {
-                  // Optional feature for future
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => AddExpenseScreen(expense: expense),
+                    ),
+                  );
                 },
               );
             },

@@ -124,4 +124,25 @@ class ExpenseProvider extends ChangeNotifier {
     
     return topCategory;
   }
+
+  // --- Date Filtering Helpers for Reports ---
+  
+  List<Expense> getExpensesForCurrentWeek() {
+    final now = DateTime.now();
+    // Assuming week starts on Monday
+    final startOfWeek = now.subtract(Duration(days: now.weekday - 1));
+    final startOfDay = DateTime(startOfWeek.year, startOfWeek.month, startOfWeek.day);
+    
+    return _expenses.where((e) => e.date.isAfter(startOfDay.subtract(const Duration(seconds: 1)))).toList();
+  }
+
+  List<Expense> getExpensesForCurrentMonth() {
+    final now = DateTime.now();
+    return _expenses.where((e) => e.date.year == now.year && e.date.month == now.month).toList();
+  }
+
+  List<Expense> getExpensesForCurrentYear() {
+    final now = DateTime.now();
+    return _expenses.where((e) => e.date.year == now.year).toList();
+  }
 }

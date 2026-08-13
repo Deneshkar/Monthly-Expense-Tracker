@@ -6,15 +6,87 @@ import '../providers/expense_provider.dart';
 import '../providers/settings_provider.dart';
 import '../widgets/expense_chart.dart';
 import '../utils/constants.dart';
+import '../services/pdf_report_service.dart';
 
 class ReportsScreen extends StatelessWidget {
   const ReportsScreen({super.key});
+
+  void _showDownloadOptions(BuildContext context, ExpenseProvider expenseProvider, SettingsProvider settingsProvider) {
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) {
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Padding(
+                padding: EdgeInsets.all(16.0),
+                child: Text(
+                  'Download Report',
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                ),
+              ),
+              ListTile(
+                leading: const Icon(Icons.view_week),
+                title: const Text('This Week'),
+                onTap: () {
+                  Navigator.pop(context);
+                  final expenses = expenseProvider.getExpensesForCurrentWeek();
+                  PdfReportService.generateAndPrintReport(expenses, 'This Week', settingsProvider.currency);
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.calendar_month),
+                title: const Text('This Month'),
+                onTap: () {
+                  Navigator.pop(context);
+                  final expenses = expenseProvider.getExpensesForCurrentMonth();
+                  PdfReportService.generateAndPrintReport(expenses, 'This Month', settingsProvider.currency);
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.calendar_today),
+                title: const Text('This Year'),
+                onTap: () {
+                  Navigator.pop(context);
+                  final expenses = expenseProvider.getExpensesForCurrentYear();
+                  PdfReportService.generateAndPrintReport(expenses, 'This Year', settingsProvider.currency);
+                },
+              ),
+              const SizedBox(height: 16),
+            ],
+          ),
+        );
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Reports'),
+        actions: [
+          Consumer2<ExpenseProvider, SettingsProvider>(
+            builder: (context, expenseProvider, settingsProvider, child) {
+              return Padding(
+                padding: const EdgeInsets.only(right: 8.0, top: 8.0, bottom: 8.0),
+                child: FilledButton.icon(
+                  icon: const Icon(Icons.download, size: 18),
+                  label: const Text('Export PDF'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+                    foregroundColor: Theme.of(context).colorScheme.onPrimaryContainer,
+                  ),
+                  onPressed: () => _showDownloadOptions(context, expenseProvider, settingsProvider),
+                ),
+              );
+            },
+          ),
+        ],
       ),
       body: Consumer2<ExpenseProvider, SettingsProvider>(
         builder: (context, expenseProvider, settingsProvider, child) {

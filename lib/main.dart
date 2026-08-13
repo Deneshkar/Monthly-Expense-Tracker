@@ -9,6 +9,7 @@ import 'screens/expenses_screen.dart';
 import 'screens/reports_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/add_expense_screen.dart';
+import 'screens/add_loan_screen.dart';
 
 import 'package:provider/provider.dart';
 import 'providers/expense_provider.dart';
@@ -118,8 +119,12 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   int _selectedIndex = 0;
 
   // List of screens for the main navigation
-  final List<Widget> _screens = [
-    const DashboardScreen(),
+  late final List<Widget> _screens = [
+    DashboardScreen(
+      onNavigateToExpenses: () {
+        _onItemTapped(1);
+      },
+    ),
     const ExpensesScreen(),
     const ReportsScreen(),
     const LoansScreen(),
@@ -132,10 +137,16 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     });
   }
 
-  void _openAddExpenseScreen() {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (context) => const AddExpenseScreen()),
-    );
+  void _onFabPressed() {
+    if (_selectedIndex == 3) {
+      Navigator.of(context).push(
+        MaterialPageRoute(builder: (context) => const AddLoanScreen()),
+      );
+    } else {
+      Navigator.of(context).push(
+        MaterialPageRoute(builder: (context) => const AddExpenseScreen()),
+      );
+    }
   }
 
   @override
@@ -156,7 +167,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                 padding: const EdgeInsets.only(bottom: 16.0, top: 8.0),
                 child: FloatingActionButton(
                   elevation: 0,
-                  onPressed: _openAddExpenseScreen,
+                  onPressed: _onFabPressed,
                   child: const Icon(Icons.add),
                 ),
               ),
@@ -199,7 +210,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       // Floating Action Button for Mobile
       floatingActionButton: !isDesktop
           ? FloatingActionButton(
-              onPressed: _openAddExpenseScreen,
+              onPressed: _onFabPressed,
               child: const Icon(Icons.add),
             )
           : null,

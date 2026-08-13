@@ -11,7 +11,9 @@ import '../widgets/expense_card.dart';
 import '../utils/constants.dart';
 
 class DashboardScreen extends StatelessWidget {
-  const DashboardScreen({super.key});
+  final VoidCallback? onNavigateToExpenses;
+
+  const DashboardScreen({super.key, this.onNavigateToExpenses});
 
   String _getGreeting() {
     final hour = DateTime.now().hour;
@@ -167,14 +169,11 @@ class DashboardScreen extends StatelessWidget {
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                      TextButton(
-                        onPressed: () {
-                          // Note: In our MainNavigationScreen we handle tabs, 
-                          // so navigating here might be tricky without a callback.
-                          // For simplicity, we just inform the user they can use the tab.
-                        },
-                        child: const Text('See All in Tab'),
-                      ),
+                      if (onNavigateToExpenses != null)
+                        TextButton(
+                          onPressed: onNavigateToExpenses,
+                          child: const Text('See All in Tab'),
+                        ),
                     ],
                   ),
                   const SizedBox(height: 12),

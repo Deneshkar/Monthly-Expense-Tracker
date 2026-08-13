@@ -15,23 +15,6 @@ class LoansScreen extends StatelessWidget {
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Loans & Debts'),
-          actions: [
-            Builder(
-              builder: (context) => IconButton(
-                icon: const Icon(Icons.add),
-                onPressed: () {
-                  final tabIndex = DefaultTabController.of(context).index;
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (context) => AddLoanScreen(
-                        defaultType: tabIndex == 0 ? 'borrowed' : 'lent',
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-          ],
           bottom: const TabBar(
             tabs: [
               Tab(text: 'Money I Borrowed'),

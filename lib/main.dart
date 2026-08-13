@@ -19,8 +19,11 @@ import 'providers/auth_provider.dart';
 
 import 'screens/loans_screen.dart';
 import 'screens/login_screen.dart';
+import 'services/notification_service.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await NotificationService().init();
   // Initialize FFI for Windows desktop support
   if (!kIsWeb && (Platform.isWindows || Platform.isLinux)) {
     sqfliteFfiInit();

@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import '../models/expense.dart';
 import '../providers/expense_provider.dart';
+import '../providers/settings_provider.dart';
+import '../services/notification_service.dart';
 import '../utils/constants.dart';
 
 class AddExpenseScreen extends StatefulWidget {
@@ -57,7 +59,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
     }
   }
 
-  void _saveExpense() {
+  void _saveExpense() async {
     if (_formKey.currentState!.validate()) {
       final enteredAmount = double.tryParse(_amountController.text);
       
@@ -79,15 +81,33 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
         createdAt: widget.expense?.createdAt ?? DateTime.now(),
       );
 
+      final expenseProvider = Provider.of<ExpenseProvider>(context, listen: false);
+
       // Save using Provider
       if (widget.expense != null) {
-        Provider.of<ExpenseProvider>(context, listen: false).updateExpense(expenseToSave);
+        await expenseProvider.updateExpense(expenseToSave);
       } else {
-        Provider.of<ExpenseProvider>(context, listen: false).addExpense(expenseToSave);
+        await expenseProvider.addExpense(expenseToSave);
       }
       
+      // Check budget
+      final settingsProvider = Provider.of<SettingsProvider>(context, listen: false);
+      final budget = settingsProvider.monthlyBudget;
+      final currentTotal = expenseProvider.currentMonthTotal;
+      
+      if (budget > 0) {
+        final usagePercentage = currentTotal / budget;
+        if (usagePercentage >= 1.0) {
+          NotificationService().showBudgetWarning('You have exceeded your monthly budget of ${settingsProvider.currency} ${budget.toStringAsFixed(0)}!');
+        } else if (usagePercentage >= 0.8) {
+          NotificationService().showBudgetWarning('You have used ${(usagePercentage * 100).toStringAsFixed(0)}% of your monthly budget!');
+        }
+      }
+
       // Close the screen
-      Navigator.of(context).pop();
+      if (mounted) {
+        Navigator.of(context).pop();
+      }
     }
   }
 

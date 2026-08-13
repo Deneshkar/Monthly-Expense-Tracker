@@ -72,6 +72,34 @@ class SettingsScreen extends StatelessWidget {
               ),
               const Divider(),
               
+              // Daily Reminder Settings
+              SwitchListTile(
+                title: const Text('Daily Reminder'),
+                subtitle: const Text('Get notified to log your expenses'),
+                secondary: const Icon(Icons.notifications_active),
+                value: settings.isDailyReminderEnabled,
+                onChanged: (bool value) {
+                  settings.setDailyReminderEnabled(value);
+                },
+              ),
+              if (settings.isDailyReminderEnabled)
+                ListTile(
+                  leading: const Icon(Icons.access_time),
+                  title: const Text('Reminder Time'),
+                  subtitle: Text('Current: ${settings.reminderTime.format(context)}'),
+                  trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                  onTap: () async {
+                    final newTime = await showTimePicker(
+                      context: context,
+                      initialTime: settings.reminderTime,
+                    );
+                    if (newTime != null) {
+                      settings.setReminderTime(newTime);
+                    }
+                  },
+                ),
+              const Divider(),
+              
               // Currency Settings
               ListTile(
                 leading: const Icon(Icons.attach_money),

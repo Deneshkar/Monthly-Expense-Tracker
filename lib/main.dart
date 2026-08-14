@@ -141,15 +141,59 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   }
 
   void _onFabPressed() {
-    if (_selectedIndex == 3) {
-      Navigator.of(context).push(
-        MaterialPageRoute(builder: (context) => const AddLoanScreen()),
-      );
-    } else {
-      Navigator.of(context).push(
-        MaterialPageRoute(builder: (context) => const AddExpenseScreen()),
-      );
-    }
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) {
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Padding(
+                padding: EdgeInsets.all(16.0),
+                child: Text(
+                  'What would you like to add?',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                ),
+              ),
+              ListTile(
+                leading: const Icon(Icons.shopping_bag, color: Colors.blue),
+                title: const Text('Expense'),
+                onTap: () {
+                  Navigator.pop(context);
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (context) => const AddExpenseScreen()),
+                  );
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.arrow_upward, color: Colors.green),
+                title: const Text('Lent Money'),
+                onTap: () {
+                  Navigator.pop(context);
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (context) => const AddLoanScreen(defaultType: 'lent')),
+                  );
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.arrow_downward, color: Colors.orange),
+                title: const Text('Borrowed Money'),
+                onTap: () {
+                  Navigator.pop(context);
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (context) => const AddLoanScreen(defaultType: 'borrowed')),
+                  );
+                },
+              ),
+              const SizedBox(height: 8),
+            ],
+          ),
+        );
+      },
+    );
   }
 
   @override
@@ -211,7 +255,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       ),
       
       // Floating Action Button for Mobile
-      floatingActionButton: (!isDesktop && _selectedIndex != 3)
+      floatingActionButton: !isDesktop
           ? FloatingActionButton(
               onPressed: _onFabPressed,
               child: const Icon(Icons.add),

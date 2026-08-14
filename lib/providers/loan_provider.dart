@@ -7,6 +7,9 @@ class LoanProvider extends ChangeNotifier {
   List<Loan> _loans = [];
   List<Loan> get loans => _loans;
 
+  List<Repayment> _allRepayments = [];
+  List<Repayment> get allRepayments => _allRepayments;
+
   bool _isLoading = false;
   bool get isLoading => _isLoading;
 
@@ -24,12 +27,22 @@ class LoanProvider extends ChangeNotifier {
   Future<void> loadAllLoans() async {
     if (_currentUserId == null) {
       _loans = [];
+      _allRepayments = [];
       notifyListeners();
       return;
     }
     _isLoading = true;
     notifyListeners();
     _loans = await DatabaseHelper.instance.readAllLoans(_currentUserId!);
+    // Load all repayments for this user
+    _allRepayments = [];
+    for (var loan in _loans) {
+      final reps = await DatabaseHelper.instance.readRepaymentsByLoan(loan.id!);
+      _allRepayments.addAll(reps);
+    }
+    // Sort repayments by date descending
+    _allRepayments.sort((a, b) => b.date.compareTo(a.date));
+
     _isLoading = false;
     notifyListeners();
   }

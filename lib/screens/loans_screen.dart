@@ -159,20 +159,6 @@ class _LoansScreenState extends State<LoansScreen> {
             ),
           ],
         ),
-        floatingActionButton: Builder(
-          builder: (builderContext) => FloatingActionButton(
-            onPressed: () {
-              final tabIndex = DefaultTabController.of(builderContext).index;
-              final type = tabIndex == 0 ? 'borrowed' : 'lent';
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (context) => AddLoanScreen(defaultType: type),
-                ),
-              );
-            },
-            child: const Icon(Icons.add),
-          ),
-        ),
       ),
     );
   }

@@ -20,79 +20,95 @@ class PersonSummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool isBorrowed = type == 'borrowed';
-    final Color typeColor = isBorrowed ? AppColors.error : AppColors.success;
-    
-    return Card(
-      elevation: 2,
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Column(
-          children: [
-            // Colored top bar
-            Container(height: 4, color: isHistory ? Colors.grey : typeColor),
-            
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                children: [
-                  CircleAvatar(
-                    radius: 20,
-                    backgroundColor: (isHistory ? Colors.grey : typeColor).withOpacity(0.12),
-                    child: Icon(
-                      Icons.person,
-                      color: isHistory ? Colors.grey : typeColor,
-                      size: 20,
+    final Color typeColor = isBorrowed ? Colors.orange : AppColors.primary;
+    final Color displayColor = isHistory ? Colors.grey : typeColor;
+
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      decoration: BoxDecoration(
+        color: Theme.of(context).cardColor,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(16),
+          child: Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: Row(
+              children: [
+                // Tinted Icon
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: displayColor.withOpacity(0.12),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Icon(
+                    Icons.person,
+                    color: displayColor,
+                    size: 24,
+                  ),
+                ),
+                const SizedBox(width: 16),
+                
+                // Name
+                Expanded(
+                  child: Text(
+                    personName,
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                      color: isHistory ? Colors.grey.shade600 : null,
                     ),
                   ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          personName,
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 16,
-                            color: isHistory ? Colors.grey.shade700 : null,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        if (isHistory)
-                          Row(
-                            children: [
-                              Icon(Icons.check_circle, color: AppColors.success, size: 14),
-                              const SizedBox(width: 4),
-                              const Text(
-                                'Fully Repaid',
-                                style: TextStyle(
-                                  color: AppColors.success,
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ],
-                          )
-                        else
+                ),
+                
+                // Amount Pill or Fully Repaid Pill
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: isHistory ? Colors.grey.withOpacity(0.1) : typeColor.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: isHistory 
+                    ? Row(
+                        children: [
+                          const Icon(Icons.check_circle, color: Colors.grey, size: 14),
+                          const SizedBox(width: 4),
                           Text(
-                            'Outstanding: Rs. ${totalOutstanding.toStringAsFixed(2)}',
+                            'Fully Repaid',
                             style: TextStyle(
-                              color: typeColor,
+                              color: Colors.grey.shade700,
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
-                      ],
-                    ),
-                  ),
-                  Icon(Icons.chevron_right, color: Colors.grey.shade400),
-                ],
-              ),
+                        ],
+                      )
+                    : Text(
+                        'Rs. ${totalOutstanding.toStringAsFixed(0)}',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14,
+                          color: typeColor,
+                        ),
+                      ),
+                ),
+                const SizedBox(width: 4),
+                Icon(Icons.chevron_right, color: Colors.grey.shade400),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

@@ -6,7 +6,7 @@ import '../utils/constants.dart';
 class ExpenseCard extends StatelessWidget {
   final Expense expense;
   final VoidCallback onDelete;
-  final VoidCallback onEdit; // Optional for future edit feature
+  final VoidCallback onEdit;
 
   const ExpenseCard({
     super.key,
@@ -21,70 +21,106 @@ class ExpenseCard extends StatelessWidget {
       elevation: 1,
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      child: ListTile(
+      child: InkWell(
         onTap: onEdit,
-        contentPadding: const EdgeInsets.all(12),
-        leading: CircleAvatar(
-          backgroundColor: AppColors.primary.withOpacity(0.1),
-          child: Icon(
-            AppCategories.getIconForCategory(expense.category),
-            color: AppColors.primary,
-          ),
-        ),
-        title: Text(
-          expense.description,
-          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-        ),
-        subtitle: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const SizedBox(height: 4),
-            Text(expense.category),
-            const SizedBox(height: 4),
-            Text(
-              DateFormat.yMMMd().format(expense.date),
-              style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
-            ),
-          ],
-        ),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'Rs. ${expense.amount.toStringAsFixed(2)}',
-              style: const TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 16,
-                color: AppColors.error, // Expenses usually shown in red or bold
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 12, 4, 12),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              // Avatar icon
+              CircleAvatar(
+                backgroundColor: AppColors.primary.withOpacity(0.1),
+                child: Icon(
+                  AppCategories.getIconForCategory(expense.category),
+                  color: AppColors.primary,
+                  size: 20,
+                ),
               ),
-            ),
-            IconButton(
-              icon: const Icon(Icons.delete_outline, color: Colors.grey),
-              onPressed: () {
-                // Show confirmation before deleting
-                showDialog(
-                  context: context,
-                  builder: (ctx) => AlertDialog(
-                    title: const Text('Delete Expense'),
-                    content: const Text('Are you sure you want to delete this expense?'),
-                    actions: [
-                      TextButton(
-                        onPressed: () => Navigator.of(ctx).pop(),
-                        child: const Text('Cancel'),
+              const SizedBox(width: 12),
+
+              // Description + category + date — takes all remaining space
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      expense.description,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15,
                       ),
-                      TextButton(
-                        onPressed: () {
-                          Navigator.of(ctx).pop();
-                          onDelete();
-                        },
-                        child: const Text('Delete', style: TextStyle(color: AppColors.error)),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      expense.category,
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: Colors.grey.shade600,
                       ),
-                    ],
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      DateFormat.yMMMd().format(expense.date),
+                      style: TextStyle(
+                        color: Colors.grey.shade500,
+                        fontSize: 11,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              // Amount
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Text(
+                  'Rs. ${expense.amount.toStringAsFixed(2)}',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 15,
+                    color: AppColors.error,
                   ),
-                );
-              },
-            ),
-          ],
+                ),
+              ),
+
+              // Delete button
+              IconButton(
+                icon: const Icon(Icons.delete_outline,
+                    color: Colors.grey, size: 20),
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(),
+                onPressed: () {
+                  showDialog(
+                    context: context,
+                    builder: (ctx) => AlertDialog(
+                      title: const Text('Delete Record'),
+                      content: const Text(
+                          'Are you sure you want to delete this record?'),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.of(ctx).pop(),
+                          child: const Text('Cancel'),
+                        ),
+                        TextButton(
+                          onPressed: () {
+                            Navigator.of(ctx).pop();
+                            onDelete();
+                          },
+                          child: const Text('Delete',
+                              style: TextStyle(color: AppColors.error)),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ],
+          ),
         ),
       ),
     );

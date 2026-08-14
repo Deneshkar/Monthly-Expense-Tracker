@@ -44,7 +44,11 @@ class DashboardScreen extends StatelessWidget {
 
           final currentMonthTotal = expenseProvider.currentMonthTotal;
           final budget = settingsProvider.monthlyBudget;
-          final remaining = budget - currentMonthTotal;
+          // Remaining = Budget - Spent + Borrowed - Lent
+          // Borrowing increases remaining (extra cash in hand).
+          // Lending decreases remaining (cash temporarily given away).
+          // Repaying/receiving back auto-adjusts via paidAmount on loan records.
+          final remaining = budget - currentMonthTotal + loanProvider.totalBorrowed - loanProvider.totalLent;
           
           final currency = settingsProvider.currency;
           final NumberFormat currencyFormat = NumberFormat.currency(

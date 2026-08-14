@@ -211,7 +211,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       ),
       
       // Floating Action Button for Mobile
-      floatingActionButton: !isDesktop
+      floatingActionButton: (!isDesktop && _selectedIndex != 3)
           ? FloatingActionButton(
               onPressed: _onFabPressed,
               child: const Icon(Icons.add),

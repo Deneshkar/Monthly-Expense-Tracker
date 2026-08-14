@@ -2,6 +2,7 @@ import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart';
 import '../models/expense.dart';
 import '../models/loan.dart';
+import '../models/repayment.dart';
 import '../models/user.dart';
 
 class DatabaseHelper {
@@ -22,7 +23,7 @@ class DatabaseHelper {
 
     return await openDatabase(
       path,
-      version: 6,
+      version: 7,
       onCreate: _createDB,
       onUpgrade: _onUpgrade,
     );
@@ -56,6 +57,17 @@ CREATE TABLE loans (
   reason TEXT,
   type $textType,
   isRepaid INTEGER DEFAULT 0
+  )
+''');
+
+    await db.execute('''
+CREATE TABLE repayments (
+  id $idType,
+  loanId INTEGER NOT NULL,
+  userId INTEGER,
+  amount $doubleType,
+  date $textType,
+  note TEXT
   )
 ''');
 
@@ -102,16 +114,29 @@ CREATE TABLE users (
     if (oldVersion < 6) {
       await db.execute('ALTER TABLE loans ADD COLUMN paidAmount REAL DEFAULT 0.0');
     }
+    if (oldVersion < 7) {
+      // Add repayments table for tracking individual repayment transactions
+      await db.execute('''
+CREATE TABLE repayments (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  loanId INTEGER NOT NULL,
+  userId INTEGER,
+  amount REAL NOT NULL,
+  date TEXT NOT NULL,
+  note TEXT
+  )
+''');
+    }
   }
 
-  // Create (Add)
+  // --- EXPENSES CRUD ---
+
   Future<Expense> create(Expense expense) async {
     final db = await instance.database;
     final id = await db.insert('expenses', expense.toMap());
     return expense.copyWith(id: id);
   }
 
-  // Read (Get All)
   Future<List<Expense>> readAllExpenses(int userId) async {
     final db = await instance.database;
     const orderBy = 'date DESC, createdAt DESC';
@@ -119,17 +144,14 @@ CREATE TABLE users (
       'expenses',
       where: 'userId = ? OR userId IS NULL',
       whereArgs: [userId],
-      orderBy: orderBy
+      orderBy: orderBy,
     );
     return result.map((json) => Expense.fromMap(json)).toList();
   }
 
-  // Read (Get by Month and Year)
   Future<List<Expense>> readExpensesByMonth(int year, int month, int userId) async {
     final db = await instance.database;
     final startDate = DateTime(year, month, 1).toIso8601String();
-    
-    // Calculate the start of the next month
     final nextMonth = month == 12 ? 1 : month + 1;
     final nextYear = month == 12 ? year + 1 : year;
     final endDate = DateTime(nextYear, nextMonth, 1).toIso8601String();
@@ -143,7 +165,6 @@ CREATE TABLE users (
     return result.map((json) => Expense.fromMap(json)).toList();
   }
 
-  // Update
   Future<int> update(Expense expense) async {
     final db = await instance.database;
     return db.update(
@@ -154,23 +175,16 @@ CREATE TABLE users (
     );
   }
 
-  // Delete
   Future<int> delete(int id) async {
     final db = await instance.database;
-    return await db.delete(
-      'expenses',
-      where: 'id = ?',
-      whereArgs: [id],
-    );
+    return await db.delete('expenses', where: 'id = ?', whereArgs: [id]);
   }
 
-  // Clear all data for a specific user (Requested in Settings)
   Future<void> clearAll(int userId) async {
     final db = await instance.database;
     await db.delete('expenses', where: 'userId = ? OR userId IS NULL', whereArgs: [userId]);
   }
 
-  // Close database
   Future close() async {
     final db = await instance.database;
     db.close();
@@ -191,7 +205,7 @@ CREATE TABLE users (
       'loans',
       where: 'userId = ? OR userId IS NULL',
       whereArgs: [userId],
-      orderBy: orderBy
+      orderBy: orderBy,
     );
     return result.map((json) => Loan.fromMap(json)).toList();
   }
@@ -208,11 +222,33 @@ CREATE TABLE users (
 
   Future<int> deleteLoan(int id) async {
     final db = await instance.database;
-    return await db.delete(
-      'loans',
-      where: 'id = ?',
-      whereArgs: [id],
+    // Also delete all repayments for this loan
+    await db.delete('repayments', where: 'loanId = ?', whereArgs: [id]);
+    return await db.delete('loans', where: 'id = ?', whereArgs: [id]);
+  }
+
+  // --- REPAYMENTS CRUD ---
+
+  Future<Repayment> createRepayment(Repayment repayment) async {
+    final db = await instance.database;
+    final id = await db.insert('repayments', repayment.toMap());
+    return repayment.copyWith(id: id);
+  }
+
+  Future<List<Repayment>> readRepaymentsByLoan(int loanId) async {
+    final db = await instance.database;
+    final result = await db.query(
+      'repayments',
+      where: 'loanId = ?',
+      whereArgs: [loanId],
+      orderBy: 'date DESC',
     );
+    return result.map((json) => Repayment.fromMap(json)).toList();
+  }
+
+  Future<int> deleteRepayment(int id) async {
+    final db = await instance.database;
+    return await db.delete('repayments', where: 'id = ?', whereArgs: [id]);
   }
 
   // --- USER CRUD ---
@@ -225,14 +261,8 @@ CREATE TABLE users (
 
   Future<User?> getUserByEmail(String email) async {
     final db = await instance.database;
-    final result = await db.query(
-      'users',
-      where: 'email = ?',
-      whereArgs: [email],
-    );
-    if (result.isNotEmpty) {
-      return User.fromMap(result.first);
-    }
+    final result = await db.query('users', where: 'email = ?', whereArgs: [email]);
+    if (result.isNotEmpty) return User.fromMap(result.first);
     return null;
   }
 
@@ -243,19 +273,12 @@ CREATE TABLE users (
       where: 'email = ? AND password = ?',
       whereArgs: [email, password],
     );
-    if (result.isNotEmpty) {
-      return User.fromMap(result.first);
-    }
+    if (result.isNotEmpty) return User.fromMap(result.first);
     return null;
   }
 
   Future<int> updateUser(User user) async {
     final db = await instance.database;
-    return db.update(
-      'users',
-      user.toMap(),
-      where: 'id = ?',
-      whereArgs: [user.id],
-    );
+    return db.update('users', user.toMap(), where: 'id = ?', whereArgs: [user.id]);
   }
 }

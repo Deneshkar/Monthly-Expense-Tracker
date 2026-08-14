@@ -16,12 +16,11 @@ class AddLoanScreen extends StatefulWidget {
 
 class _AddLoanScreenState extends State<AddLoanScreen> {
   final _formKey = GlobalKey<FormState>();
-  
+
   final _nameController = TextEditingController();
   final _amountController = TextEditingController();
-  final _paidAmountController = TextEditingController();
   final _reasonController = TextEditingController();
-  
+
   DateTime _selectedDate = DateTime.now();
   late String _type; // 'borrowed' or 'lent'
 
@@ -29,12 +28,11 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
   void initState() {
     super.initState();
     _type = widget.defaultType ?? 'borrowed';
-    
+
     if (widget.existingLoan != null) {
       final loan = widget.existingLoan!;
       _nameController.text = loan.name;
       _amountController.text = loan.amount.toString();
-      _paidAmountController.text = loan.paidAmount > 0 ? loan.paidAmount.toString() : '';
       _reasonController.text = loan.reason ?? '';
       _selectedDate = loan.date;
       _type = loan.type;
@@ -45,7 +43,6 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
   void dispose() {
     _nameController.dispose();
     _amountController.dispose();
-    _paidAmountController.dispose();
     _reasonController.dispose();
     super.dispose();
   }
@@ -66,21 +63,13 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
     }
   }
 
-  void _saveLoan() {
+  void _saveLoan() async {
     if (_formKey.currentState!.validate()) {
       final enteredAmount = double.tryParse(_amountController.text);
-      final enteredPaidAmount = double.tryParse(_paidAmountController.text) ?? 0.0;
-      
+
       if (enteredAmount == null || enteredAmount <= 0) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Please enter a valid positive amount.')),
-        );
-        return;
-      }
-      
-      if (enteredPaidAmount < 0 || enteredPaidAmount > enteredAmount) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Paid amount must be between 0 and total amount.')),
         );
         return;
       }
@@ -90,21 +79,24 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
         userId: widget.existingLoan?.userId,
         name: _nameController.text.trim(),
         amount: enteredAmount,
-        paidAmount: enteredPaidAmount,
+        // Keep existing paidAmount — repayments are tracked separately
+        paidAmount: widget.existingLoan?.paidAmount ?? 0.0,
         date: _selectedDate,
-        reason: _reasonController.text.trim().isEmpty ? null : _reasonController.text.trim(),
+        reason: _reasonController.text.trim().isEmpty
+            ? null
+            : _reasonController.text.trim(),
         type: _type,
         isRepaid: widget.existingLoan?.isRepaid ?? false,
       );
 
       final provider = Provider.of<LoanProvider>(context, listen: false);
       if (widget.existingLoan != null) {
-        provider.updateLoan(loanData);
+        await provider.updateLoan(loanData);
       } else {
-        provider.addLoan(loanData);
+        await provider.addLoan(loanData);
       }
-      
-      Navigator.of(context).pop();
+
+      if (context.mounted) Navigator.of(context).pop();
     }
   }
 
@@ -209,19 +201,7 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
                         },
                       ),
                       const SizedBox(height: 16),
-                      
-                      // Paid Amount Field
-                      TextFormField(
-                        controller: _paidAmountController,
-                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                        decoration: const InputDecoration(
-                          labelText: 'Paid/Returned Amount (Optional)',
-                          prefixText: 'Rs. ',
-                          border: OutlineInputBorder(),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      
+
                       // Reason Field (Optional)
                       TextFormField(
                         controller: _reasonController,

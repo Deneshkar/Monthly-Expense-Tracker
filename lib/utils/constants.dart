@@ -53,6 +53,12 @@ class AppCategories {
         return Icons.receipt;
       case health:
         return Icons.local_hospital;
+      case 'Money Lent':
+        return Icons.arrow_upward;
+      case 'Loan Return':
+        return Icons.replay;
+      case 'Loan Received Back':
+        return Icons.savings;
       case other:
       default:
         return Icons.category;

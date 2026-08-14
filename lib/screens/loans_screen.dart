@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/loan_provider.dart';
-import '../widgets/loan_card.dart';
+import '../widgets/person_summary_card.dart';
 import 'add_loan_screen.dart';
+import 'person_details_screen.dart';
 
 class LoansScreen extends StatefulWidget {
   const LoansScreen({super.key});
@@ -108,45 +109,75 @@ class _LoansScreenState extends State<LoansScreen> {
             ],
           ),
         ),
-        body: Consumer<LoanProvider>(
-          builder: (context, loanProvider, child) {
-            if (loanProvider.isLoading) {
-              return const Center(child: CircularProgressIndicator());
-            }
+        body: Column(
+          children: [
+            // Search Bar
+            Padding(
+              padding: const EdgeInsets.all(16.0),
+              child: TextField(
+                decoration: InputDecoration(
+                  hintText: 'Search people...',
+                  prefixIcon: const Icon(Icons.search),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(vertical: 0),
+                ),
+                onChanged: (value) {
+                  setState(() {
+                    _searchQuery = value.toLowerCase();
+                  });
+                },
+              ),
+            ),
+            
+            Expanded(
+              child: Consumer<LoanProvider>(
+                builder: (context, loanProvider, child) {
+                  if (loanProvider.isLoading) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
 
-            final allFilteredLoans = loanProvider.loans.where((l) {
-              bool matchesSearch = l.name.toLowerCase().contains(_searchQuery) ||
-                  (l.reason?.toLowerCase().contains(_searchQuery) ?? false);
-              
-              bool matchesFilter = true;
-              if (_filterStatus == 'pending') {
-                matchesFilter = !l.isRepaid;
-              } else if (_filterStatus == 'repaid') {
-                matchesFilter = l.isRepaid;
-              }
+                  final allFilteredLoans = loanProvider.loans.where((l) {
+                    return l.name.toLowerCase().contains(_searchQuery);
+                  }).toList();
 
-              return matchesSearch && matchesFilter;
-            }).toList();
+                  final borrowedLoans = allFilteredLoans.where((l) => l.type == 'borrowed').toList();
+                  final lentLoans = allFilteredLoans.where((l) => l.type == 'lent').toList();
 
-            final borrowedLoans = allFilteredLoans.where((l) => l.type == 'borrowed').toList();
-            final lentLoans = allFilteredLoans.where((l) => l.type == 'lent').toList();
-
-            return TabBarView(
-              children: [
-                // Borrowed Tab
-                _buildLoanList(context, borrowedLoans, loanProvider, 'No borrowed money matches your criteria.', 'borrowed'),
-                
-                // Lent Tab
-                _buildLoanList(context, lentLoans, loanProvider, 'No lent money matches your criteria.', 'lent'),
-              ],
-            );
-          },
+                  return TabBarView(
+                    children: [
+                      // Borrowed Tab
+                      _buildPersonList(context, borrowedLoans, 'No borrowed money matches your criteria.', 'borrowed'),
+                      
+                      // Lent Tab
+                      _buildPersonList(context, lentLoans, 'No lent money matches your criteria.', 'lent'),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+        floatingActionButton: Builder(
+          builder: (builderContext) => FloatingActionButton(
+            onPressed: () {
+              final tabIndex = DefaultTabController.of(builderContext).index;
+              final type = tabIndex == 0 ? 'borrowed' : 'lent';
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (context) => AddLoanScreen(defaultType: type),
+                ),
+              );
+            },
+            child: const Icon(Icons.add),
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildLoanList(BuildContext context, List loans, LoanProvider provider, String emptyMessage, String defaultType) {
+  Widget _buildPersonList(BuildContext context, List loans, String emptyMessage, String defaultType) {
     if (loans.isEmpty) {
       return Center(
         child: Padding(
@@ -159,52 +190,116 @@ class _LoansScreenState extends State<LoansScreen> {
                 style: const TextStyle(color: Colors.grey, fontSize: 16),
                 textAlign: TextAlign.center,
               ),
-              if (_searchQuery.isEmpty && _filterStatus == 'all') ...[
-                const SizedBox(height: 16),
-                ElevatedButton.icon(
-                  onPressed: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (context) => AddLoanScreen(defaultType: defaultType),
-                      ),
-                    );
-                  },
-                  icon: const Icon(Icons.add),
-                  label: Text(defaultType == 'borrowed' ? 'Add Borrowed Money' : 'Add Lent Money'),
-                ),
-              ],
             ],
           ),
         ),
       );
     }
 
-    return ListView.builder(
+    // Group loans by person name (case-insensitive)
+    final Map<String, List<dynamic>> groupedLoans = {};
+    for (var loan in loans) {
+      final nameKey = loan.name.toLowerCase();
+      if (!groupedLoans.containsKey(nameKey)) {
+        groupedLoans[nameKey] = [];
+      }
+      groupedLoans[nameKey]!.add(loan);
+    }
+
+    // Process into Active and History groups
+    final List<Map<String, dynamic>> activePeople = [];
+    final List<Map<String, dynamic>> historyPeople = [];
+
+    groupedLoans.forEach((key, personLoans) {
+      // Find the original properly capitalized name
+      final originalName = personLoans.first.name;
+      
+      double totalOutstanding = 0;
+      for (var loan in personLoans) {
+        totalOutstanding += (loan.amount - loan.paidAmount);
+      }
+
+      final personData = {
+        'name': originalName,
+        'outstanding': totalOutstanding,
+      };
+
+      if (totalOutstanding > 0) {
+        activePeople.add(personData);
+      } else {
+        historyPeople.add(personData);
+      }
+    });
+
+    // Sort by name
+    activePeople.sort((a, b) => (a['name'] as String).compareTo(b['name'] as String));
+    historyPeople.sort((a, b) => (a['name'] as String).compareTo(b['name'] as String));
+
+    return ListView(
       padding: const EdgeInsets.only(bottom: 80, top: 8),
-      itemCount: loans.length,
-      itemBuilder: (context, index) {
-        final loan = loans[index];
-        return LoanCard(
-          loan: loan,
-          onTap: () {
-            Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (context) => AddLoanScreen(
-                  defaultType: loan.type,
-                  existingLoan: loan,
-                ),
+      children: [
+        if (activePeople.isNotEmpty) ...[
+          const Padding(
+            padding: EdgeInsets.fromLTRB(20, 16, 20, 8),
+            child: Text(
+              'ACTIVE',
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.bold,
+                color: Colors.grey,
+                letterSpacing: 1.2,
               ),
-            );
-          },
-          onDelete: () {
-            provider.deleteLoan(loan.id!);
-          },
-          onToggleRepaid: () {
-            provider.toggleRepaidStatus(loan);
-          },
-        );
-      },
+            ),
+          ),
+          ...activePeople.map((p) => PersonSummaryCard(
+                personName: p['name'],
+                totalOutstanding: p['outstanding'],
+                type: defaultType,
+                isHistory: false,
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (context) => PersonDetailsScreen(
+                        personName: p['name'],
+                        type: defaultType,
+                      ),
+                    ),
+                  );
+                },
+              )),
+        ],
+
+        if (historyPeople.isNotEmpty) ...[
+          const Padding(
+            padding: EdgeInsets.fromLTRB(20, 32, 20, 8),
+            child: Text(
+              'HISTORY',
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.bold,
+                color: Colors.grey,
+                letterSpacing: 1.2,
+              ),
+            ),
+          ),
+          ...historyPeople.map((p) => PersonSummaryCard(
+                personName: p['name'],
+                totalOutstanding: p['outstanding'],
+                type: defaultType,
+                isHistory: true,
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (context) => PersonDetailsScreen(
+                        personName: p['name'],
+                        type: defaultType,
+                      ),
+                    ),
+                  );
+                },
+              )),
+        ],
+      ],
     );
   }
 }
-

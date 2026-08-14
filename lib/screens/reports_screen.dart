@@ -127,64 +127,65 @@ class ReportsScreen extends StatelessWidget {
                 const SizedBox(height: 24),
 
                 // Pie Chart
-                Card(
-                  elevation: 2,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                Container(
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).cardColor,
+                    borderRadius: BorderRadius.circular(24),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.04),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
                   child: Padding(
-                    padding: const EdgeInsets.all(16.0),
+                    padding: const EdgeInsets.all(24.0),
                     child: CategoryPieChart(categoryTotals: categoryTotals),
                   ),
                 ),
                 const SizedBox(height: 24),
 
                 // Statistics Summary
-                Card(
-                  elevation: 2,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                Container(
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).cardColor,
+                    borderRadius: BorderRadius.circular(20),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.04),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
                   child: Padding(
-                    padding: const EdgeInsets.all(16.0),
+                    padding: const EdgeInsets.symmetric(vertical: 8.0),
                     child: Column(
                       children: [
-                        ListTile(
-                          leading: const CircleAvatar(
-                            backgroundColor: Colors.blueGrey,
-                            child: Icon(Icons.account_balance_wallet, color: Colors.white),
-                          ),
-                          title: const Text('Total Spending'),
-                          trailing: Text(
-                            currencyFormat.format(currentTotal),
-                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                          ),
+                        _buildStatRow(
+                          title: 'Total Spending',
+                          value: currencyFormat.format(currentTotal),
+                          icon: Icons.account_balance_wallet,
+                          color: Colors.blueGrey,
                         ),
-                        const Divider(),
-                        ListTile(
-                          leading: const CircleAvatar(
-                            backgroundColor: AppColors.error,
-                            child: Icon(Icons.trending_up, color: Colors.white),
-                          ),
-                          title: const Text('Highest Category'),
-                          trailing: Text(
-                            highestCategory,
-                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                          ),
+                        _buildStatRow(
+                          title: 'Highest Category',
+                          value: highestCategory,
+                          icon: Icons.trending_up,
+                          color: AppColors.error,
                         ),
-                        const Divider(),
-                        ListTile(
-                          leading: const CircleAvatar(
-                            backgroundColor: AppColors.primary,
-                            child: Icon(Icons.receipt_long, color: Colors.white),
-                          ),
-                          title: const Text('Number of Expenses'),
-                          trailing: Text(
-                            '${expenseProvider.expenses.where((e) => e.date.year == DateTime.now().year && e.date.month == DateTime.now().month).length}',
-                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                          ),
+                        _buildStatRow(
+                          title: 'Number of Expenses',
+                          value: '${expenseProvider.expenses.where((e) => e.date.year == DateTime.now().year && e.date.month == DateTime.now().month).length}',
+                          icon: Icons.receipt_long,
+                          color: AppColors.primary,
                         ),
                       ],
                     ),
                   ),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 32),
                 
                 // Detailed Breakdown List
                 Text(
@@ -193,10 +194,15 @@ class ReportsScreen extends StatelessWidget {
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 16),
                 
                 if (categoryTotals.isEmpty)
-                  const Center(child: Text('No expenses recorded this month.', style: TextStyle(color: Colors.grey)))
+                  const Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(32.0),
+                      child: Text('No expenses recorded this month.', style: TextStyle(color: Colors.grey)),
+                    ),
+                  )
                 else
                   ListView.builder(
                     shrinkWrap: true,
@@ -206,15 +212,58 @@ class ReportsScreen extends StatelessWidget {
                       String category = categoryTotals.keys.elementAt(index);
                       double amount = categoryTotals[category]!;
                       
-                      return Card(
-                        elevation: 1,
-                        margin: const EdgeInsets.only(bottom: 8),
-                        child: ListTile(
-                          leading: Icon(AppCategories.getIconForCategory(category), color: AppColors.primary),
-                          title: Text(category, style: const TextStyle(fontWeight: FontWeight.bold)),
-                          trailing: Text(
-                            currencyFormat.format(amount),
-                            style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.error),
+                      return Container(
+                        margin: const EdgeInsets.only(bottom: 12.0),
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).cardColor,
+                          borderRadius: BorderRadius.circular(16),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.04),
+                              blurRadius: 10,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(16.0),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 48,
+                                height: 48,
+                                decoration: BoxDecoration(
+                                  color: AppColors.primary.withOpacity(0.12),
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                                child: Icon(AppCategories.getIconForCategory(category), color: AppColors.primary, size: 24),
+                              ),
+                              const SizedBox(width: 16),
+                              Expanded(
+                                child: Text(
+                                  category,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 15,
+                                  ),
+                                ),
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                decoration: BoxDecoration(
+                                  color: AppColors.error.withOpacity(0.1),
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: Text(
+                                  currencyFormat.format(amount),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 14,
+                                    color: AppColors.error,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       );
@@ -224,6 +273,47 @@ class ReportsScreen extends StatelessWidget {
             ),
           );
         },
+      ),
+    );
+  }
+
+  Widget _buildStatRow({
+    required String title,
+    required String value,
+    required IconData icon,
+    required Color color,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+      child: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: color.withOpacity(0.12),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon, color: color, size: 22),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Text(
+              title,
+              style: const TextStyle(
+                fontWeight: FontWeight.w600,
+                fontSize: 15,
+              ),
+            ),
+          ),
+          Text(
+            value,
+            style: const TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 16,
+            ),
+          ),
+        ],
       ),
     );
   }

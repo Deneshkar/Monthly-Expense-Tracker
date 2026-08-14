@@ -20,7 +20,7 @@ class PersonSummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool isBorrowed = type == 'borrowed';
-    final Color typeColor = isBorrowed ? Colors.orange : AppColors.primary;
+    final Color typeColor = isBorrowed ? AppColors.error : AppColors.success;
     final Color displayColor = isHistory ? Colors.grey : typeColor;
 
     return Container(

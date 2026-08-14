@@ -112,9 +112,18 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
           constraints: const BoxConstraints(maxWidth: 600),
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(16.0),
-            child: Card(
-              elevation: 2,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            child: Container(
+              decoration: BoxDecoration(
+                color: Theme.of(context).cardColor,
+                borderRadius: BorderRadius.circular(24),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.04),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
               child: Padding(
                 padding: const EdgeInsets.all(24.0),
                 child: Form(
@@ -167,9 +176,15 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
                       // Name Field
                       TextFormField(
                         controller: _nameController,
-                        decoration: const InputDecoration(
+                        decoration: InputDecoration(
                           labelText: 'Name',
-                          border: OutlineInputBorder(),
+                          filled: true,
+                          fillColor: Theme.of(context).brightness == Brightness.light ? Colors.grey.shade50 : Colors.black12,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(16),
+                            borderSide: BorderSide.none,
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
                         ),
                         validator: (value) {
                           if (value == null || value.trim().isEmpty) {
@@ -184,10 +199,16 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
                       TextFormField(
                         controller: _amountController,
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                        decoration: const InputDecoration(
+                        decoration: InputDecoration(
                           labelText: 'Total Amount',
                           prefixText: 'Rs. ',
-                          border: OutlineInputBorder(),
+                          filled: true,
+                          fillColor: Theme.of(context).brightness == Brightness.light ? Colors.grey.shade50 : Colors.black12,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(16),
+                            borderSide: BorderSide.none,
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
                         ),
                         validator: (value) {
                           if (value == null || value.trim().isEmpty) {
@@ -205,40 +226,85 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
                       // Reason Field (Optional)
                       TextFormField(
                         controller: _reasonController,
-                        decoration: const InputDecoration(
+                        decoration: InputDecoration(
                           labelText: 'Reason (Optional)',
-                          border: OutlineInputBorder(),
+                          filled: true,
+                          fillColor: Theme.of(context).brightness == Brightness.light ? Colors.grey.shade50 : Colors.black12,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(16),
+                            borderSide: BorderSide.none,
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
                         ),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 24),
                       
                       // Date Picker
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              'Date: ${DateFormat.yMd().format(_selectedDate)}',
-                              style: Theme.of(context).textTheme.bodyLarge,
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).brightness == Brightness.light ? Colors.grey.shade50 : Colors.black12,
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: AppColors.primary.withOpacity(0.12),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: const Icon(Icons.calendar_today, color: AppColors.primary, size: 20),
                             ),
-                          ),
-                          TextButton.icon(
-                            onPressed: _presentDatePicker,
-                            icon: const Icon(Icons.calendar_month),
-                            label: const Text('Choose Date'),
-                          )
-                        ],
+                            const SizedBox(width: 16),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Date',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: Colors.grey.shade600,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    DateFormat('MMMM d, yyyy').format(_selectedDate),
+                                    style: const TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: _presentDatePicker,
+                              style: TextButton.styleFrom(
+                                foregroundColor: AppColors.primary,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                              child: const Text('Change', style: TextStyle(fontWeight: FontWeight.bold)),
+                            )
+                          ],
+                        ),
                       ),
-                      const SizedBox(height: 24),
+                      const SizedBox(height: 32),
                       
                       // Save Button
                       ElevatedButton(
                         onPressed: _saveLoan,
                         style: ElevatedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          padding: const EdgeInsets.symmetric(vertical: 18),
                           backgroundColor: AppColors.primary,
                           foregroundColor: Colors.white,
+                          elevation: 0,
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(16),
                           ),
                         ),
                         child: Text(

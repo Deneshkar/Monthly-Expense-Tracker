@@ -18,8 +18,21 @@ class DatabaseHelper {
   }
 
   Future<Database> _initDB(String filePath) async {
-    final dbPath = await getDatabasesPath();
-    final path = join(dbPath, filePath);
+    String path = filePath;
+    
+    // getDatabasesPath() throws on Web, so we only use it for mobile/desktop
+    if (!identical(0, 0.0)) { // Web check (or use kIsWeb if imported)
+      // On web, just use the filename
+      path = filePath;
+    } else {
+      try {
+        final dbPath = await getDatabasesPath();
+        path = join(dbPath, filePath);
+      } catch (e) {
+        // Fallback if getDatabasesPath fails (e.g. on web)
+        path = filePath;
+      }
+    }
 
     return await openDatabase(
       path,

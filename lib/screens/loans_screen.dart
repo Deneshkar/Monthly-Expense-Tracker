@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 
 import '../providers/loan_provider.dart';
 import '../widgets/person_summary_card.dart';
-import 'add_loan_screen.dart';
 import 'person_details_screen.dart';
 
 class LoansScreen extends StatefulWidget {
@@ -104,8 +103,8 @@ class _LoansScreenState extends State<LoansScreen> {
           ],
           bottom: const TabBar(
             tabs: [
-              Tab(text: 'Money I Borrowed'),
-              Tab(text: 'Money I Lent'),
+              Tab(text: 'I Borrowed'),
+              Tab(text: 'I Lent'),
             ],
           ),
         ),
@@ -182,9 +181,17 @@ class _LoansScreenState extends State<LoansScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
+              Icon(Icons.receipt_long_outlined, size: 64, color: Colors.grey.shade300),
+              const SizedBox(height: 16),
               Text(
                 emptyMessage,
                 style: const TextStyle(color: Colors.grey, fontSize: 16),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Tap the + button to add your first transaction.',
+                style: TextStyle(color: Colors.grey.shade400, fontSize: 13),
                 textAlign: TextAlign.center,
               ),
             ],

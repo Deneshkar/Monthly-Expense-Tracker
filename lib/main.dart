@@ -157,13 +157,14 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
               const Padding(
                 padding: EdgeInsets.all(16.0),
                 child: Text(
-                  'What would you like to add?',
+                  'Add Transaction',
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                 ),
               ),
               ListTile(
                 leading: const Icon(Icons.shopping_bag, color: Colors.blue),
                 title: const Text('Expense'),
+                subtitle: const Text('Record a personal expense'),
                 onTap: () {
                   Navigator.pop(context);
                   Navigator.of(context).push(
@@ -173,7 +174,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
               ),
               ListTile(
                 leading: const Icon(Icons.arrow_upward, color: Colors.green),
-                title: const Text('Lent Money'),
+                title: const Text('I Lent Money'),
+                subtitle: const Text('Someone owes you'),
                 onTap: () {
                   Navigator.pop(context);
                   Navigator.of(context).push(
@@ -183,7 +185,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
               ),
               ListTile(
                 leading: const Icon(Icons.arrow_downward, color: Colors.orange),
-                title: const Text('Borrowed Money'),
+                title: const Text('I Borrowed Money'),
+                subtitle: const Text('You owe someone'),
                 onTap: () {
                   Navigator.pop(context);
                   Navigator.of(context).push(

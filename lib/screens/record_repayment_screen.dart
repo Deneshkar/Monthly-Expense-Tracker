@@ -154,7 +154,7 @@ class _RecordRepaymentScreenState extends State<RecordRepaymentScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Record Repayment'),
+        title: Text(_isBorrowed ? 'Repay Borrowed Money' : 'Record Return'),
         backgroundColor: typeColor,
         foregroundColor: Colors.white,
       ),
@@ -183,7 +183,7 @@ class _RecordRepaymentScreenState extends State<RecordRepaymentScreen> {
                     style: const TextStyle(color: Colors.white70, fontSize: 13),
                   ),
                   const SizedBox(height: 16),
-                  _buildAmountRow('Total Amount', widget.loan.amount),
+                  _buildAmountRow('Original Amount', widget.loan.amount),
                   _buildAmountRow(returnLabel, widget.loan.paidAmount),
                   _buildAmountRow(
                     'Remaining',

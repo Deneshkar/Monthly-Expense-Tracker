@@ -7,8 +7,20 @@ import '../utils/constants.dart';
 
 class AddLoanScreen extends StatefulWidget {
   final String? defaultType;
+  final String? defaultName;
+  /// When set, the form is locked to this person (name not editable, type not toggleable).
+  final String? lockedPersonName;
+  final String? lockedPersonType;
   final Loan? existingLoan;
-  const AddLoanScreen({super.key, this.defaultType, this.existingLoan});
+
+  const AddLoanScreen({
+    super.key,
+    this.defaultType,
+    this.defaultName,
+    this.lockedPersonName,
+    this.lockedPersonType,
+    this.existingLoan,
+  });
 
   @override
   State<AddLoanScreen> createState() => _AddLoanScreenState();
@@ -24,12 +36,25 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
   DateTime _selectedDate = DateTime.now();
   late String _type; // 'borrowed' or 'lent'
 
+  bool get _isLockedToPerson => widget.lockedPersonName != null;
+  bool get _isEditing => widget.existingLoan != null;
+
   @override
   void initState() {
     super.initState();
-    _type = widget.defaultType ?? 'borrowed';
 
-    if (widget.existingLoan != null) {
+    // Locked-to-person mode (from PersonDetailsScreen)
+    if (_isLockedToPerson) {
+      _nameController.text = widget.lockedPersonName!;
+      _type = widget.lockedPersonType ?? 'lent';
+    } else {
+      _type = widget.defaultType ?? 'borrowed';
+      if (widget.defaultName != null) {
+        _nameController.text = widget.defaultName!;
+      }
+    }
+
+    if (_isEditing) {
       final loan = widget.existingLoan!;
       _nameController.text = loan.name;
       _amountController.text = loan.amount.toString();
@@ -63,7 +88,7 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
     }
   }
 
-  void _saveLoan() async {
+  void _saveTransaction() async {
     if (_formKey.currentState!.validate()) {
       final enteredAmount = double.tryParse(_amountController.text);
 
@@ -79,7 +104,6 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
         userId: widget.existingLoan?.userId,
         name: _nameController.text.trim(),
         amount: enteredAmount,
-        // Keep existing paidAmount — repayments are tracked separately
         paidAmount: widget.existingLoan?.paidAmount ?? 0.0,
         date: _selectedDate,
         reason: _reasonController.text.trim().isEmpty
@@ -90,22 +114,31 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
       );
 
       final provider = Provider.of<LoanProvider>(context, listen: false);
-      if (widget.existingLoan != null) {
+      final navigator = Navigator.of(context);
+      if (_isEditing) {
         await provider.updateLoan(loanData);
       } else {
         await provider.addLoan(loanData);
       }
 
-      if (context.mounted) Navigator.of(context).pop();
+      navigator.pop();
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final isEditing = widget.existingLoan != null;
+    String appBarTitle;
+    if (_isEditing) {
+      appBarTitle = 'Edit Transaction';
+    } else if (_isLockedToPerson) {
+      appBarTitle = 'Add Transaction';
+    } else {
+      appBarTitle = 'Add Transaction';
+    }
+
     return Scaffold(
       appBar: AppBar(
-        title: Text(isEditing ? 'Edit Loan/Debt' : 'Add Loan/Debt'),
+        title: Text(appBarTitle),
       ),
       body: Center(
         child: ConstrainedBox(
@@ -132,8 +165,28 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      // Type Toggle (only when adding a new record)
-                      if (!isEditing) ...[
+                      // ── Type display ──
+                      // If locked to person: show chip (no toggle)
+                      // If editing: show chip (no toggle)
+                      // If global add: show segmented button
+                      if (_isLockedToPerson || _isEditing) ...[
+                        Center(
+                          child: Chip(
+                            label: Text(_type == 'borrowed' ? 'I Borrowed Money' : 'I Lent Money'),
+                            avatar: Icon(
+                              _type == 'borrowed' ? Icons.arrow_downward : Icons.arrow_upward,
+                              size: 16,
+                            ),
+                            backgroundColor: (_type == 'borrowed' ? AppColors.error : AppColors.success).withOpacity(0.12),
+                            labelStyle: TextStyle(
+                              color: _type == 'borrowed' ? AppColors.error : AppColors.success,
+                              fontWeight: FontWeight.bold,
+                            ),
+                            side: BorderSide.none,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                      ] else ...[
                         Center(
                           child: SegmentedButton<String>(
                             segments: const [
@@ -157,35 +210,35 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
                           ),
                         ),
                         const SizedBox(height: 24),
-                      ] else ...[
-                        Center(
-                          child: Chip(
-                            label: Text(_type == 'borrowed' ? 'Borrowed Money' : 'Lent Money'),
-                            avatar: Icon(_type == 'borrowed' ? Icons.arrow_downward : Icons.arrow_upward, size: 16),
-                            backgroundColor: (_type == 'borrowed' ? AppColors.error : AppColors.success).withOpacity(0.1),
-                            labelStyle: TextStyle(
-                              color: _type == 'borrowed' ? AppColors.error : AppColors.success,
-                              fontWeight: FontWeight.bold,
-                            ),
-                            side: BorderSide.none,
-                          ),
-                        ),
-                        const SizedBox(height: 16),
                       ],
 
-                      // Name Field
+                      // ── Name Field ──
+                      // Read-only if locked to person
                       TextFormField(
                         controller: _nameController,
+                        readOnly: _isLockedToPerson,
                         decoration: InputDecoration(
                           labelText: 'Name',
                           filled: true,
-                          fillColor: Theme.of(context).brightness == Brightness.light ? Colors.grey.shade50 : Colors.black12,
+                          fillColor: _isLockedToPerson
+                              ? (Theme.of(context).brightness == Brightness.light
+                                  ? Colors.grey.shade100
+                                  : Colors.black26)
+                              : (Theme.of(context).brightness == Brightness.light
+                                  ? Colors.grey.shade50
+                                  : Colors.black12),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(16),
                             borderSide: BorderSide.none,
                           ),
                           contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                          suffixIcon: _isLockedToPerson
+                              ? const Icon(Icons.lock_outline, size: 16, color: Colors.grey)
+                              : null,
                         ),
+                        style: _isLockedToPerson
+                            ? TextStyle(color: Colors.grey.shade500, fontWeight: FontWeight.w600)
+                            : null,
                         validator: (value) {
                           if (value == null || value.trim().isEmpty) {
                             return 'Please enter a name.';
@@ -195,15 +248,18 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
                       ),
                       const SizedBox(height: 16),
 
-                      // Amount Field
+                      // ── Amount Field ──
                       TextFormField(
                         controller: _amountController,
+                        autofocus: !_isEditing,
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
                         decoration: InputDecoration(
-                          labelText: 'Total Amount',
+                          labelText: 'Amount',
                           prefixText: 'Rs. ',
                           filled: true,
-                          fillColor: Theme.of(context).brightness == Brightness.light ? Colors.grey.shade50 : Colors.black12,
+                          fillColor: Theme.of(context).brightness == Brightness.light
+                              ? Colors.grey.shade50
+                              : Colors.black12,
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(16),
                             borderSide: BorderSide.none,
@@ -223,13 +279,16 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
                       ),
                       const SizedBox(height: 16),
 
-                      // Reason Field (Optional)
+                      // ── Reason Field (Optional) ──
                       TextFormField(
                         controller: _reasonController,
                         decoration: InputDecoration(
                           labelText: 'Reason (Optional)',
+                          hintText: 'e.g. Lunch, Rent, Trip...',
                           filled: true,
-                          fillColor: Theme.of(context).brightness == Brightness.light ? Colors.grey.shade50 : Colors.black12,
+                          fillColor: Theme.of(context).brightness == Brightness.light
+                              ? Colors.grey.shade50
+                              : Colors.black12,
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(16),
                             borderSide: BorderSide.none,
@@ -238,12 +297,14 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
                         ),
                       ),
                       const SizedBox(height: 24),
-                      
-                      // Date Picker
+
+                      // ── Date Picker ──
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                         decoration: BoxDecoration(
-                          color: Theme.of(context).brightness == Brightness.light ? Colors.grey.shade50 : Colors.black12,
+                          color: Theme.of(context).brightness == Brightness.light
+                              ? Colors.grey.shade50
+                              : Colors.black12,
                           borderRadius: BorderRadius.circular(16),
                         ),
                         child: Row(
@@ -289,15 +350,15 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
                                 ),
                               ),
                               child: const Text('Change', style: TextStyle(fontWeight: FontWeight.bold)),
-                            )
+                            ),
                           ],
                         ),
                       ),
                       const SizedBox(height: 32),
-                      
-                      // Save Button
+
+                      // ── Save Button ──
                       ElevatedButton(
-                        onPressed: _saveLoan,
+                        onPressed: _saveTransaction,
                         style: ElevatedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(vertical: 18),
                           backgroundColor: AppColors.primary,
@@ -308,7 +369,7 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
                           ),
                         ),
                         child: Text(
-                          isEditing ? 'Update Record' : 'Save Record',
+                          _isEditing ? 'Update Transaction' : 'Save Transaction',
                           style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                         ),
                       ),

@@ -54,9 +54,10 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
           }
 
           // Filter expenses based on selected category
+          final baseExpenses = provider.expenses.where((e) => !e.isIncome).toList();
           final filteredExpenses = _selectedCategoryFilter == 'All' 
-              ? provider.expenses 
-              : provider.expenses.where((e) => e.category == _selectedCategoryFilter).toList();
+              ? baseExpenses 
+              : baseExpenses.where((e) => e.category == _selectedCategoryFilter).toList();
 
           if (filteredExpenses.isEmpty) {
             return Center(

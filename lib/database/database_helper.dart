@@ -36,7 +36,7 @@ class DatabaseHelper {
 
     return await openDatabase(
       path,
-      version: 7,
+      version: 8,
       onCreate: _createDB,
       onUpgrade: _onUpgrade,
     );
@@ -55,7 +55,8 @@ CREATE TABLE expenses (
   category $textType,
   description $textType,
   date $textType,
-  createdAt $textType
+  createdAt $textType,
+  isIncome INTEGER DEFAULT 0
   )
 ''');
 
@@ -139,6 +140,9 @@ CREATE TABLE repayments (
   note TEXT
   )
 ''');
+    }
+    if (oldVersion < 8) {
+      await db.execute('ALTER TABLE expenses ADD COLUMN isIncome INTEGER DEFAULT 0');
     }
   }
 

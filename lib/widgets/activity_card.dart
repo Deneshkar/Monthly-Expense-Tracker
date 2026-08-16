@@ -25,6 +25,11 @@ class ActivityCard extends StatelessWidget {
         amountColor = AppColors.error;
         prefix = '- ';
         break;
+      case ActivityType.income:
+        iconColor = AppColors.success;
+        amountColor = AppColors.success;
+        prefix = '+ ';
+        break;
       case ActivityType.borrowed:
         iconColor = Colors.orange;
         amountColor = Colors.orange;

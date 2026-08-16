@@ -10,7 +10,9 @@ import 'screens/expenses_screen.dart';
 import 'screens/reports_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/add_expense_screen.dart';
+import 'screens/add_income_screen.dart';
 import 'screens/add_loan_screen.dart';
+import 'screens/incomes_screen.dart';
 
 import 'package:provider/provider.dart';
 import 'providers/expense_provider.dart';
@@ -125,17 +127,34 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   int _selectedIndex = 0;
 
   // List of screens for the main navigation
-  late final List<Widget> _screens = [
+  late List<Widget> _screens = [
     DashboardScreen(
       onNavigateToExpenses: () {
         _onItemTapped(1);
       },
+      onNavigateToIncomes: () {
+        _onItemTapped(2);
+      },
+      onNavigateToBorrowed: () {
+        _navigateToLoans(0);
+      },
+      onNavigateToLent: () {
+        _navigateToLoans(1);
+      },
     ),
     const ExpensesScreen(),
+    const IncomesScreen(),
     const ReportsScreen(),
-    const LoansScreen(),
+    const LoansScreen(initialTabIndex: 0),
     const SettingsScreen(),
   ];
+
+  void _navigateToLoans(int tabIndex) {
+    setState(() {
+      _screens[4] = LoansScreen(key: UniqueKey(), initialTabIndex: tabIndex);
+      _selectedIndex = 4;
+    });
+  }
 
   void _onItemTapped(int index) {
     setState(() {
@@ -160,6 +179,17 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                   'Add Transaction',
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                 ),
+              ),
+              ListTile(
+                leading: const Icon(Icons.account_balance_wallet, color: Colors.green),
+                title: const Text('Income'),
+                subtitle: const Text('Record incoming money'),
+                onTap: () {
+                  Navigator.pop(context);
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (context) => const AddIncomeScreen()),
+                  );
+                },
               ),
               ListTile(
                 leading: const Icon(Icons.shopping_bag, color: Colors.blue),
@@ -207,8 +237,16 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     // Determine if the screen is wide enough for a sidebar (desktop layout)
     final bool isDesktop = MediaQuery.of(context).size.width > 600;
 
-    return Scaffold(
-      body: Row(
+    return PopScope(
+      canPop: _selectedIndex == 0,
+      onPopInvoked: (bool didPop) {
+        if (didPop) {
+          return;
+        }
+        _onItemTapped(0);
+      },
+      child: Scaffold(
+        body: Row(
         children: [
           // NavigationRail for Desktop
           if (isDesktop)
@@ -234,6 +272,11 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                   icon: Icon(Icons.list_alt_outlined),
                   selectedIcon: Icon(Icons.list_alt),
                   label: Text('Expenses'),
+                ),
+                NavigationRailDestination(
+                  icon: Icon(Icons.account_balance_wallet_outlined),
+                  selectedIcon: Icon(Icons.account_balance_wallet),
+                  label: Text('Incomes'),
                 ),
                 NavigationRailDestination(
                   icon: Icon(Icons.bar_chart_outlined),
@@ -286,6 +329,11 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                   label: 'Expenses',
                 ),
                 BottomNavigationBarItem(
+                  icon: Icon(Icons.account_balance_wallet_outlined),
+                  activeIcon: Icon(Icons.account_balance_wallet),
+                  label: 'Incomes',
+                ),
+                BottomNavigationBarItem(
                   icon: Icon(Icons.bar_chart_outlined),
                   activeIcon: Icon(Icons.bar_chart),
                   label: 'Reports',
@@ -303,6 +351,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
               ],
             )
           : null,
+      ),
     );
   }
 }

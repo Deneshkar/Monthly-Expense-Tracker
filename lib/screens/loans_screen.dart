@@ -6,7 +6,8 @@ import '../widgets/person_summary_card.dart';
 import 'person_details_screen.dart';
 
 class LoansScreen extends StatefulWidget {
-  const LoansScreen({super.key});
+  final int initialTabIndex;
+  const LoansScreen({super.key, this.initialTabIndex = 0});
 
   @override
   State<LoansScreen> createState() => _LoansScreenState();
@@ -28,6 +29,7 @@ class _LoansScreenState extends State<LoansScreen> {
   Widget build(BuildContext context) {
     return DefaultTabController(
       length: 2,
+      initialIndex: widget.initialTabIndex,
       child: Scaffold(
         appBar: AppBar(
           title: _isSearching

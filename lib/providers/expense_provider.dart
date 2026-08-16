@@ -73,7 +73,18 @@ class ExpenseProvider extends ChangeNotifier {
   double getTotalForMonth(int year, int month) {
     double total = 0;
     for (var expense in _expenses) {
-      if (expense.date.year == year && expense.date.month == month) {
+      if (!expense.isIncome && expense.date.year == year && expense.date.month == month) {
+        total += expense.amount;
+      }
+    }
+    return total;
+  }
+
+  // Get total income in a specific month
+  double getIncomeForMonth(int year, int month) {
+    double total = 0;
+    for (var expense in _expenses) {
+      if (expense.isIncome && expense.date.year == year && expense.date.month == month) {
         total += expense.amount;
       }
     }
@@ -84,6 +95,12 @@ class ExpenseProvider extends ChangeNotifier {
   double get currentMonthTotal {
     final now = DateTime.now();
     return getTotalForMonth(now.year, now.month);
+  }
+
+  // Get total income in current month
+  double get currentMonthIncome {
+    final now = DateTime.now();
+    return getIncomeForMonth(now.year, now.month);
   }
 
   // Get recent expenses (e.g., top 5)
@@ -100,7 +117,7 @@ class ExpenseProvider extends ChangeNotifier {
     Map<String, double> totals = {};
     
     for (var expense in _expenses) {
-      if (expense.date.year == now.year && expense.date.month == now.month) {
+      if (!expense.isIncome && expense.date.year == now.year && expense.date.month == now.month) {
         totals[expense.category] = (totals[expense.category] ?? 0) + expense.amount;
       }
     }
@@ -133,16 +150,16 @@ class ExpenseProvider extends ChangeNotifier {
     final startOfWeek = now.subtract(Duration(days: now.weekday - 1));
     final startOfDay = DateTime(startOfWeek.year, startOfWeek.month, startOfWeek.day);
     
-    return _expenses.where((e) => e.date.isAfter(startOfDay.subtract(const Duration(seconds: 1)))).toList();
+    return _expenses.where((e) => !e.isIncome && e.date.isAfter(startOfDay.subtract(const Duration(seconds: 1)))).toList();
   }
 
   List<Expense> getExpensesForCurrentMonth() {
     final now = DateTime.now();
-    return _expenses.where((e) => e.date.year == now.year && e.date.month == now.month).toList();
+    return _expenses.where((e) => !e.isIncome && e.date.year == now.year && e.date.month == now.month).toList();
   }
 
   List<Expense> getExpensesForCurrentYear() {
     final now = DateTime.now();
-    return _expenses.where((e) => e.date.year == now.year).toList();
+    return _expenses.where((e) => !e.isIncome && e.date.year == now.year).toList();
   }
 }

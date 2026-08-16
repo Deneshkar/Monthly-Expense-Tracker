@@ -16,8 +16,17 @@ import 'all_activities_screen.dart';
 
 class DashboardScreen extends StatelessWidget {
   final VoidCallback? onNavigateToExpenses;
+  final VoidCallback? onNavigateToIncomes;
+  final VoidCallback? onNavigateToBorrowed;
+  final VoidCallback? onNavigateToLent;
 
-  const DashboardScreen({super.key, this.onNavigateToExpenses});
+  const DashboardScreen({
+    super.key, 
+    this.onNavigateToExpenses,
+    this.onNavigateToIncomes,
+    this.onNavigateToBorrowed,
+    this.onNavigateToLent,
+  });
 
   String _getGreeting() {
     final hour = DateTime.now().hour;
@@ -54,8 +63,9 @@ class DashboardScreen extends StatelessWidget {
           }
 
           final currentMonthTotal = expenseProvider.currentMonthTotal;
+          final currentMonthIncome = expenseProvider.currentMonthIncome;
           final budget = settingsProvider.monthlyBudget;
-          final remaining = budget - currentMonthTotal + loanProvider.totalBorrowed - loanProvider.totalLent;
+          final remaining = budget + currentMonthIncome - currentMonthTotal + loanProvider.totalBorrowed - loanProvider.totalLent;
           
           final currency = settingsProvider.currency;
           final currencySymbol = currency.contains('Rs.') ? 'Rs. ' : '\$ ';
@@ -106,7 +116,8 @@ class DashboardScreen extends StatelessWidget {
                     budget: budget, 
                     spent: currentMonthTotal, 
                     progress: progress, 
-                    currencySymbol: currencySymbol
+                    currencySymbol: currencySymbol,
+                    settingsProvider: settingsProvider,
                   ).animate().fade(duration: 500.ms, delay: 100.ms).slideY(begin: 0.2, end: 0).scale(begin: const Offset(0.95, 0.95), end: const Offset(1, 1)),
 
                   const SizedBox(height: 20),
@@ -121,6 +132,7 @@ class DashboardScreen extends StatelessWidget {
                           subtitle: 'This month',
                           color: AppColors.error,
                           currencySymbol: currencySymbol,
+                          onTap: onNavigateToExpenses,
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -131,6 +143,7 @@ class DashboardScreen extends StatelessWidget {
                           subtitle: 'Owed to you',
                           color: AppColors.success,
                           currencySymbol: currencySymbol,
+                          onTap: onNavigateToLent,
                         ),
                       ),
                     ],
@@ -147,11 +160,19 @@ class DashboardScreen extends StatelessWidget {
                           subtitle: 'You need to repay',
                           color: Colors.orange,
                           currencySymbol: currencySymbol,
+                          onTap: onNavigateToBorrowed,
                         ),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
-                        child: Container(), // Empty space for alignment
+                        child: _buildSmallStatCard(
+                          title: 'Total Income',
+                          amount: currentMonthIncome,
+                          subtitle: 'This month',
+                          color: Colors.green,
+                          currencySymbol: currencySymbol,
+                          onTap: onNavigateToIncomes,
+                        ),
                       ),
                     ],
                   ).animate().fade(duration: 500.ms, delay: 300.ms).slideY(begin: 0.2, end: 0),
@@ -231,6 +252,7 @@ class DashboardScreen extends StatelessWidget {
     required double spent,
     required double progress,
     required String currencySymbol,
+    required SettingsProvider settingsProvider,
   }) {
     final bool isLow = remaining < 0 || progress > 0.9;
     
@@ -239,9 +261,46 @@ class DashboardScreen extends StatelessWidget {
         ? [const Color(0xFFE53935), const Color(0xFFC62828)] // Red gradient
         : [const Color(0xFF3F51B5), const Color(0xFF1A237E)]; // Indigo/Purple gradient
         
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(24),
+    return GestureDetector(
+      onTap: () {
+        final TextEditingController controller = TextEditingController(text: remaining.toStringAsFixed(0));
+        showDialog(
+          context: context,
+          builder: (context) {
+            return AlertDialog(
+              title: const Text('Edit Available Balance'),
+              content: TextField(
+                controller: controller,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                decoration: InputDecoration(
+                  labelText: 'Available Balance',
+                  prefixText: currencySymbol,
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('Cancel'),
+                ),
+                ElevatedButton(
+                  onPressed: () {
+                    final targetRemaining = double.tryParse(controller.text);
+                    if (targetRemaining != null) {
+                      final newBudget = targetRemaining - remaining + budget;
+                      settingsProvider.setMonthlyBudget(newBudget);
+                    }
+                    Navigator.pop(context);
+                  },
+                  child: const Text('Save'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: gradientColors,
@@ -273,6 +332,8 @@ class DashboardScreen extends StatelessWidget {
                   letterSpacing: 0.5,
                 ),
               ),
+              const SizedBox(width: 4),
+              Icon(Icons.edit, color: Colors.white.withOpacity(0.6), size: 16),
             ],
           ),
           const SizedBox(height: 12),
@@ -337,6 +398,7 @@ class DashboardScreen extends StatelessWidget {
           ),
         ],
       ),
+    ),
     );
   }
 
@@ -346,11 +408,12 @@ class DashboardScreen extends StatelessWidget {
     required String subtitle,
     required Color color,
     required String currencySymbol,
+    VoidCallback? onTap,
   }) {
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        onTap: () {}, // Adds ripple effect
+        onTap: onTap ?? () {}, // Adds ripple effect
         borderRadius: BorderRadius.circular(20),
         splashColor: color.withOpacity(0.1),
         highlightColor: color.withOpacity(0.05),

@@ -5,6 +5,7 @@ import '../utils/constants.dart';
 
 enum ActivityType {
   expense,
+  income,
   lent,
   borrowed,
   repayment,
@@ -32,17 +33,29 @@ class ActivityItem {
   static List<ActivityItem> buildActivityList(ExpenseProvider ep, LoanProvider lp) {
     List<ActivityItem> activities = [];
 
-    // Add Expenses
+    // Add Expenses & Incomes
     for (var expense in ep.expenses) {
-      activities.add(ActivityItem(
-        id: expense.id,
-        title: expense.category,
-        amount: expense.amount,
-        date: expense.date,
-        type: ActivityType.expense,
-        subtitle: 'Expense',
-        icon: AppCategories.getIconForCategory(expense.category),
-      ));
+      if (expense.isIncome) {
+        activities.add(ActivityItem(
+          id: expense.id,
+          title: expense.category.isEmpty ? 'Income' : expense.category,
+          amount: expense.amount,
+          date: expense.date,
+          type: ActivityType.income,
+          subtitle: 'Income',
+          icon: Icons.account_balance_wallet,
+        ));
+      } else {
+        activities.add(ActivityItem(
+          id: expense.id,
+          title: expense.category,
+          amount: expense.amount,
+          date: expense.date,
+          type: ActivityType.expense,
+          subtitle: 'Expense',
+          icon: AppCategories.getIconForCategory(expense.category),
+        ));
+      }
     }
 
     // Add Loans

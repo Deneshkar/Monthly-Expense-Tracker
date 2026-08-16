@@ -6,6 +6,7 @@ class Expense {
   final String description;
   final DateTime date;
   final DateTime createdAt;
+  final bool isIncome;
 
   Expense({
     this.id,
@@ -15,6 +16,7 @@ class Expense {
     required this.description,
     required this.date,
     required this.createdAt,
+    this.isIncome = false,
   });
 
   // Convert an Expense object into a Map for SQLite
@@ -27,6 +29,7 @@ class Expense {
       'description': description,
       'date': date.toIso8601String(),
       'createdAt': createdAt.toIso8601String(),
+      'isIncome': isIncome ? 1 : 0,
     };
   }
 
@@ -40,6 +43,7 @@ class Expense {
       description: map['description'],
       date: DateTime.parse(map['date']),
       createdAt: DateTime.parse(map['createdAt']),
+      isIncome: map['isIncome'] == 1,
     );
   }
 
@@ -52,6 +56,7 @@ class Expense {
     String? description,
     DateTime? date,
     DateTime? createdAt,
+    bool? isIncome,
   }) {
     return Expense(
       id: id ?? this.id,
@@ -61,6 +66,7 @@ class Expense {
       description: description ?? this.description,
       date: date ?? this.date,
       createdAt: createdAt ?? this.createdAt,
+      isIncome: isIncome ?? this.isIncome,
     );
   }
 }

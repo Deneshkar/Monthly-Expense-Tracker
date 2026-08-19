@@ -118,7 +118,8 @@ class ReportsScreen extends StatelessWidget {
                     final activities = allActivities.where((a) => a.date.isAfter(startOfDay.subtract(const Duration(seconds: 1))) && a.date.isBefore(endOfWeek.add(const Duration(seconds: 1)))).toList();
                     
                     final label = 'Week of ${DateFormat.yMMMd().format(startOfDay)}';
-                    PdfReportService.generateAndPrintReport(activities, label, settingsProvider.currency);
+                    final availableBalance = settingsProvider.monthlyBudget + expenseProvider.currentMonthIncome - expenseProvider.currentMonthTotal + loanProvider.totalBorrowed - loanProvider.totalLent;
+                    PdfReportService.generateAndPrintReport(activities, label, settingsProvider.currency, availableBalance, loanProvider.totalLent, loanProvider.totalBorrowed);
                   },
                   child: const Text('Download'),
                 ),
@@ -193,7 +194,8 @@ class ReportsScreen extends StatelessWidget {
                     final allActivities = ActivityItem.buildActivityList(expenseProvider, loanProvider);
                     final activities = allActivities.where((a) => a.date.year == selectedYear && a.date.month == selectedMonth).toList();
                     final label = '${DateFormat('MMMM').format(DateTime(2000, selectedMonth))} $selectedYear';
-                    PdfReportService.generateAndPrintReport(activities, label, settingsProvider.currency);
+                    final availableBalance = settingsProvider.monthlyBudget + expenseProvider.currentMonthIncome - expenseProvider.currentMonthTotal + loanProvider.totalBorrowed - loanProvider.totalLent;
+                    PdfReportService.generateAndPrintReport(activities, label, settingsProvider.currency, availableBalance, loanProvider.totalLent, loanProvider.totalBorrowed);
                   },
                   child: const Text('Download'),
                 ),
@@ -240,7 +242,8 @@ class ReportsScreen extends StatelessWidget {
                     
                     final allActivities = ActivityItem.buildActivityList(expenseProvider, loanProvider);
                     final activities = allActivities.where((a) => a.date.year == selectedYear).toList();
-                    PdfReportService.generateAndPrintReport(activities, 'Year $selectedYear', settingsProvider.currency);
+                    final availableBalance = settingsProvider.monthlyBudget + expenseProvider.currentMonthIncome - expenseProvider.currentMonthTotal + loanProvider.totalBorrowed - loanProvider.totalLent;
+                    PdfReportService.generateAndPrintReport(activities, 'Year $selectedYear', settingsProvider.currency, availableBalance, loanProvider.totalLent, loanProvider.totalBorrowed);
                   },
                   child: const Text('Download'),
                 ),
@@ -494,11 +497,16 @@ class ReportsScreen extends StatelessWidget {
               ),
             ),
           ),
-          Text(
-            value,
-            style: const TextStyle(
-              fontWeight: FontWeight.bold,
-              fontSize: 16,
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              value,
+              textAlign: TextAlign.end,
+              style: const TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 16,
+              ),
+              overflow: TextOverflow.ellipsis,
             ),
           ),
         ],

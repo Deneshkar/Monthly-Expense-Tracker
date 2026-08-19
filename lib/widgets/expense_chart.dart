@@ -2,14 +2,21 @@ import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 import '../utils/constants.dart';
 
-class CategoryPieChart extends StatelessWidget {
+class CategoryPieChart extends StatefulWidget {
   final Map<String, double> categoryTotals;
 
   const CategoryPieChart({super.key, required this.categoryTotals});
 
   @override
+  State<CategoryPieChart> createState() => _CategoryPieChartState();
+}
+
+class _CategoryPieChartState extends State<CategoryPieChart> {
+  int touchedIndex = -1;
+
+  @override
   Widget build(BuildContext context) {
-    if (categoryTotals.isEmpty) {
+    if (widget.categoryTotals.isEmpty) {
       return const SizedBox(
         height: 200,
         child: Center(
@@ -33,37 +40,138 @@ class CategoryPieChart extends StatelessWidget {
       Colors.grey,
     ];
 
+    double totalSum = widget.categoryTotals.values.fold(0, (sum, item) => sum + item);
+
     List<PieChartSectionData> sections = [];
+    List<Widget> legendItems = [];
     int colorIndex = 0;
 
-    categoryTotals.forEach((category, total) {
+    widget.categoryTotals.forEach((category, total) {
       if (total > 0) {
+        final color = colors[colorIndex % colors.length];
+        final percentage = (total / totalSum) * 100;
+        final isTouched = colorIndex == touchedIndex;
+        final radius = isTouched ? 90.0 : 80.0;
+
         sections.add(
           PieChartSectionData(
-            color: colors[colorIndex % colors.length],
+            color: color,
             value: total,
-            title: '${category}\n${(total / 1000).toStringAsFixed(1)}k', // Simplistic label
-            radius: 80,
-            titleStyle: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
+            showTitle: false, // Removed in-slice text
+            radius: radius,
+            borderSide: BorderSide(
+              color: Theme.of(context).scaffoldBackgroundColor, // match background for gap
+              width: 2,
             ),
           ),
         );
+
+        legendItems.add(
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 12,
+                height: 12,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: color,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  '$category: Rs. ${total.toInt()} (${percentage.toStringAsFixed(1)}%)',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: isTouched ? FontWeight.bold : FontWeight.normal,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          )
+        );
+
         colorIndex++;
       }
     });
 
-    return SizedBox(
-      height: 250,
-      child: PieChart(
-        PieChartData(
-          sections: sections,
-          sectionsSpace: 2,
-          centerSpaceRadius: 40,
+    // 2-column legend
+    List<Widget> legendRows = [];
+    for (int i = 0; i < legendItems.length; i += 2) {
+      legendRows.add(
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8.0),
+          child: Row(
+            children: [
+              Expanded(child: legendItems[i]),
+              if (i + 1 < legendItems.length)
+                Expanded(child: legendItems[i + 1])
+              else
+                const Spacer(),
+            ],
+          ),
+        )
+      );
+    }
+
+    return Column(
+      children: [
+        SizedBox(
+          height: 280,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              // Total amount in the center of the doughnut
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Total',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: Colors.grey.shade600,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Rs. ${(totalSum / 1000).toStringAsFixed(1)}k',
+                    style: const TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+              PieChart(
+                PieChartData(
+                  pieTouchData: PieTouchData(
+                    touchCallback: (FlTouchEvent event, pieTouchResponse) {
+                      setState(() {
+                        if (!event.isInterestedForInteractions ||
+                            pieTouchResponse == null ||
+                            pieTouchResponse.touchedSection == null) {
+                          touchedIndex = -1;
+                          return;
+                        }
+                        touchedIndex = pieTouchResponse.touchedSection!.touchedSectionIndex;
+                      });
+                    },
+                  ),
+                  sections: sections,
+                  sectionsSpace: 0, // Using borderSide for gap instead
+                  centerSpaceRadius: 65,
+                ),
+              ),
+            ],
+          ),
         ),
-      ),
+        const SizedBox(height: 24),
+        Column(
+          children: legendRows,
+        ),
+      ],
     );
   }
 }

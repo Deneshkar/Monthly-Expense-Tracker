@@ -41,9 +41,10 @@ class ActivityCard extends StatelessWidget {
         prefix = '+ ';
         break;
       case ActivityType.repayment:
-        iconColor = AppColors.success;
-        amountColor = AppColors.success;
-        prefix = '+ ';
+        bool isRepaidTo = item.title.startsWith('Repaid to');
+        iconColor = isRepaidTo ? AppColors.error : AppColors.success;
+        amountColor = isRepaidTo ? AppColors.error : AppColors.success;
+        prefix = isRepaidTo ? '- ' : '+ ';
         break;
     }
 

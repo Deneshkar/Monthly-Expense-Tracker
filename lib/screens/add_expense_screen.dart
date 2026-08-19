@@ -22,7 +22,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
   final _amountController = TextEditingController();
   final _descriptionController = TextEditingController();
   
-  String _selectedCategory = AppCategories.other;
+  String _selectedCategory = AppCategories.all.first;
   DateTime _selectedDate = DateTime.now();
 
   @override

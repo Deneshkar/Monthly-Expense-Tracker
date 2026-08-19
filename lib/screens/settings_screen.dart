@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import '../providers/settings_provider.dart';
 import '../providers/expense_provider.dart';
@@ -147,11 +148,20 @@ class SettingsScreen extends StatelessWidget {
               const Divider(),
 
               // About
-              const ListTile(
-                leading: Icon(Icons.info, color: AppColors.primary),
-                title: Text('SpendWise', style: TextStyle(fontWeight: FontWeight.bold)),
-                subtitle: Text('v1.1.0\n© Deneshkar DK'),
-                isThreeLine: true,
+              FutureBuilder<PackageInfo>(
+                future: PackageInfo.fromPlatform(),
+                builder: (context, snapshot) {
+                  final version = snapshot.hasData ? snapshot.data!.version : 'Loading...';
+                  final buildNumber = snapshot.hasData ? snapshot.data!.buildNumber : '';
+                  final versionString = buildNumber.isNotEmpty ? 'v$version+$buildNumber' : 'v$version';
+                  
+                  return ListTile(
+                    leading: const Icon(Icons.info, color: AppColors.primary),
+                    title: const Text('SpendWise', style: TextStyle(fontWeight: FontWeight.bold)),
+                    subtitle: Text('$versionString\n© Deneshkar DK'),
+                    isThreeLine: true,
+                  );
+                },
               ),
             ],
           );

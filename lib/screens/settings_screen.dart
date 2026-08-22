@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
+import 'package:intl/intl.dart';
 import '../providers/settings_provider.dart';
 import '../providers/expense_provider.dart';
 import '../providers/auth_provider.dart';
@@ -111,18 +112,8 @@ class SettingsScreen extends StatelessWidget {
                   _showCurrencyPicker(context, settings);
                 },
               ),
-              const Divider(),
-              
-              // Budget Settings
-              ListTile(
-                leading: const Icon(Icons.account_balance_wallet),
-                title: const Text('Monthly Budget'),
-                subtitle: Text('Current: ${settings.currency} ${settings.monthlyBudget.toStringAsFixed(0)}'),
-                trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                onTap: () {
-                  _showBudgetEditor(context, settings);
-                },
-              ),
+
+
               const Divider(),
               
               // Clear Data
@@ -199,42 +190,7 @@ class SettingsScreen extends StatelessWidget {
     );
   }
 
-  void _showBudgetEditor(BuildContext context, SettingsProvider settings) {
-    final controller = TextEditingController(text: settings.monthlyBudget.toString());
-    
-    showDialog(
-      context: context,
-      builder: (ctx) {
-        return AlertDialog(
-          title: const Text('Edit Monthly Budget'),
-          content: TextField(
-            controller: controller,
-            keyboardType: TextInputType.number,
-            decoration: const InputDecoration(
-              labelText: 'Budget Amount',
-              border: OutlineInputBorder(),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('Cancel'),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                final newBudget = double.tryParse(controller.text);
-                if (newBudget != null && newBudget >= 0) {
-                  settings.setMonthlyBudget(newBudget);
-                  Navigator.of(ctx).pop();
-                }
-              },
-              child: const Text('Save'),
-            ),
-          ],
-        );
-      },
-    );
-  }
+
 
   void _showClearDataConfirmation(BuildContext context, ExpenseProvider expenseProvider) {
     showDialog(

@@ -36,7 +36,7 @@ class DatabaseHelper {
 
     return await openDatabase(
       path,
-      version: 8,
+      version: 9,
       onCreate: _createDB,
       onUpgrade: _onUpgrade,
     );
@@ -90,7 +90,8 @@ CREATE TABLE users (
   id $idType,
   username $textType,
   email TEXT NOT NULL UNIQUE,
-  password $textType
+  password $textType,
+  startingMoney REAL DEFAULT 0.0
   )
 ''');
   }
@@ -143,6 +144,9 @@ CREATE TABLE repayments (
     }
     if (oldVersion < 8) {
       await db.execute('ALTER TABLE expenses ADD COLUMN isIncome INTEGER DEFAULT 0');
+    }
+    if (oldVersion < 9) {
+      await db.execute('ALTER TABLE users ADD COLUMN startingMoney REAL DEFAULT 0.0');
     }
   }
 

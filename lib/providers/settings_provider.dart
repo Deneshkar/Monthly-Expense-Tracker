@@ -3,7 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../services/notification_service.dart';
 
 class SettingsProvider extends ChangeNotifier {
-  double _monthlyBudget = 50000.0;
+  double _balanceOffset = 0.0;
   String _currency = 'LKR (Rs.)';
   bool _isDarkMode = false;
   
@@ -12,7 +12,7 @@ class SettingsProvider extends ChangeNotifier {
   
   bool _isLoading = true;
 
-  double get monthlyBudget => _monthlyBudget;
+  double get balanceOffset => _balanceOffset;
   String get currency => _currency;
   bool get isDarkMode => _isDarkMode;
   bool get isDailyReminderEnabled => _isDailyReminderEnabled;
@@ -35,13 +35,12 @@ class SettingsProvider extends ChangeNotifier {
   Future<void> _loadSettings() async {
     final prefs = await SharedPreferences.getInstance();
     
-    final budgetKey = _currentUserId != null ? 'monthlyBudget_$_currentUserId' : 'monthlyBudget';
     final currencyKey = _currentUserId != null ? 'currency_$_currentUserId' : 'currency';
-    
-    final globalBudget = prefs.getDouble('monthlyBudget');
     final globalCurrency = prefs.getString('currency');
 
-    _monthlyBudget = prefs.getDouble(budgetKey) ?? globalBudget ?? 50000.0;
+    final offsetKey = _currentUserId != null ? 'balanceOffset_$_currentUserId' : 'balanceOffset';
+    _balanceOffset = prefs.getDouble(offsetKey) ?? 0.0;
+    
     _currency = prefs.getString(currencyKey) ?? globalCurrency ?? 'LKR (Rs.)';
     _isDarkMode = prefs.getBool('isDarkMode') ?? false; // Dark mode can remain global
     
@@ -54,13 +53,13 @@ class SettingsProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> setMonthlyBudget(double budget) async {
-    _monthlyBudget = budget;
+  Future<void> setBalanceOffset(double offset) async {
+    _balanceOffset = offset;
     notifyListeners();
     
     final prefs = await SharedPreferences.getInstance();
-    final budgetKey = _currentUserId != null ? 'monthlyBudget_$_currentUserId' : 'monthlyBudget';
-    await prefs.setDouble(budgetKey, budget);
+    final offsetKey = _currentUserId != null ? 'balanceOffset_$_currentUserId' : 'balanceOffset';
+    await prefs.setDouble(offsetKey, offset);
   }
 
   Future<void> setCurrency(String currency) async {

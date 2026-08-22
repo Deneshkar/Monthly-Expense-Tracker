@@ -109,6 +109,28 @@ class ExpenseProvider extends ChangeNotifier {
     return _expenses.sublist(0, 5);
   }
 
+  // Get total lifetime expenses
+  double get totalLifetimeExpenses {
+    double total = 0;
+    for (var expense in _expenses) {
+      if (!expense.isIncome) {
+        total += expense.amount;
+      }
+    }
+    return total;
+  }
+
+  // Get total lifetime income
+  double get totalLifetimeIncome {
+    double total = 0;
+    for (var expense in _expenses) {
+      if (expense.isIncome) {
+        total += expense.amount;
+      }
+    }
+    return total;
+  }
+
   // --- Chart Helpers ---
 
   // Get current month's expenses grouped by category

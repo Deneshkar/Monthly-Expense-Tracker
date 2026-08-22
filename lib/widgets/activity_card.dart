@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../models/activity_item.dart';
 import '../utils/constants.dart';
+import '../screens/transaction_details_screen.dart';
 
 class ActivityCard extends StatelessWidget {
   final ActivityItem item;
@@ -33,18 +34,18 @@ class ActivityCard extends StatelessWidget {
       case ActivityType.borrowed:
         iconColor = Colors.orange;
         amountColor = Colors.orange;
-        prefix = '- ';
+        prefix = '+ '; // borrowed money increases balance
         break;
       case ActivityType.lent:
         iconColor = AppColors.primary;
         amountColor = AppColors.primary;
-        prefix = '+ ';
+        prefix = '- '; // lent money decreases balance
         break;
       case ActivityType.repayment:
         bool isRepaidTo = item.title.startsWith('Repaid to');
         iconColor = isRepaidTo ? AppColors.error : AppColors.success;
         amountColor = isRepaidTo ? AppColors.error : AppColors.success;
-        prefix = isRepaidTo ? '- ' : '+ ';
+        prefix = isRepaidTo ? '- ' : '+ '; // repaying someone decreases balance, getting repaid increases
         break;
     }
 
@@ -75,7 +76,17 @@ class ActivityCard extends StatelessWidget {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          onTap: () {}, // Adds ripple
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => TransactionDetailsScreen(
+                  item: item,
+                  currencySymbol: currencySymbol,
+                ),
+              ),
+            );
+          },
           borderRadius: BorderRadius.circular(16),
           child: Padding(
             padding: const EdgeInsets.all(16.0),

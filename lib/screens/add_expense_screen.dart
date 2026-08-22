@@ -90,19 +90,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
         await expenseProvider.addExpense(expenseToSave);
       }
       
-      // Check budget
-      final settingsProvider = Provider.of<SettingsProvider>(context, listen: false);
-      final budget = settingsProvider.monthlyBudget;
-      final currentTotal = expenseProvider.currentMonthTotal;
-      
-      if (budget > 0) {
-        final usagePercentage = currentTotal / budget;
-        if (usagePercentage >= 1.0) {
-          NotificationService().showBudgetWarning('You have exceeded your monthly budget of ${settingsProvider.currency} ${budget.toStringAsFixed(0)}!');
-        } else if (usagePercentage >= 0.8) {
-          NotificationService().showBudgetWarning('You have used ${(usagePercentage * 100).toStringAsFixed(0)}% of your monthly budget!');
-        }
-      }
+
 
       // Close the screen
       if (mounted) {

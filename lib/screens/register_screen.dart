@@ -52,7 +52,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
         ),
       );
     } else if (mounted) {
-      // Pop back to main navigation once registered
       Navigator.of(context).pop();
     }
   }

@@ -8,6 +8,7 @@ import '../providers/settings_provider.dart';
 import '../providers/loan_provider.dart';
 import '../providers/auth_provider.dart';
 import '../models/activity_item.dart';
+import '../models/expense.dart';
 import '../widgets/activity_card.dart';
 import '../utils/constants.dart';
 import 'add_expense_screen.dart';
@@ -62,18 +63,16 @@ class DashboardScreen extends StatelessWidget {
             return const Center(child: CircularProgressIndicator());
           }
 
+          final totalIncome = expenseProvider.totalLifetimeIncome;
+          final totalExpense = expenseProvider.totalLifetimeExpenses;
+          
           final currentMonthTotal = expenseProvider.currentMonthTotal;
           final currentMonthIncome = expenseProvider.currentMonthIncome;
-          final budget = settingsProvider.monthlyBudget;
-          final remaining = budget + currentMonthIncome - currentMonthTotal + loanProvider.totalBorrowed - loanProvider.totalLent;
+          
+          final availableBalance = settingsProvider.balanceOffset + totalIncome - totalExpense - loanProvider.totalLent + loanProvider.totalBorrowed;
           
           final currency = settingsProvider.currency;
           final currencySymbol = currency.contains('Rs.') ? 'Rs. ' : '\$ ';
-
-          double progress = 0.0;
-          if (budget > 0) {
-            progress = (currentMonthTotal / budget).clamp(0.0, 1.0);
-          }
 
           final activities = _buildRecentActivity(expenseProvider, loanProvider);
 
@@ -109,18 +108,15 @@ class DashboardScreen extends StatelessWidget {
                   
                   const SizedBox(height: 24),
 
-                  // Hero Card (Remaining Budget)
-                  _buildHeroCard(
-                    context: context, 
-                    remaining: remaining, 
-                    budget: budget, 
-                    spent: currentMonthTotal, 
-                    progress: progress, 
+                  // Available Balance Card
+                  _buildAvailableBalanceCard(
+                    context: context,
+                    balance: availableBalance,
                     currencySymbol: currencySymbol,
-                    settingsProvider: settingsProvider,
+                    onEdit: () => _showEditBalanceDialog(context, availableBalance, currencySymbol, settingsProvider),
                   ).animate().fade(duration: 500.ms, delay: 100.ms).slideY(begin: 0.2, end: 0).scale(begin: const Offset(0.95, 0.95), end: const Offset(1, 1)),
-
-                  const SizedBox(height: 20),
+                  
+                  const SizedBox(height: 24),
 
                   // Summary Cards
                   Row(
@@ -138,12 +134,12 @@ class DashboardScreen extends StatelessWidget {
                       const SizedBox(width: 12),
                       Expanded(
                         child: _buildSmallStatCard(
-                          title: 'Total Lent',
-                          amount: loanProvider.totalLent,
-                          subtitle: 'Owed to you',
-                          color: AppColors.success,
+                          title: 'Total Income',
+                          amount: currentMonthIncome,
+                          subtitle: 'This month',
+                          color: Colors.green,
                           currencySymbol: currencySymbol,
-                          onTap: onNavigateToLent,
+                          onTap: onNavigateToIncomes,
                         ),
                       ),
                     ],
@@ -155,23 +151,23 @@ class DashboardScreen extends StatelessWidget {
                     children: [
                       Expanded(
                         child: _buildSmallStatCard(
+                          title: 'Total Lent',
+                          amount: loanProvider.totalLent,
+                          subtitle: 'Owed to you',
+                          color: AppColors.success,
+                          currencySymbol: currencySymbol,
+                          onTap: onNavigateToLent,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _buildSmallStatCard(
                           title: 'Total Borrowed',
                           amount: loanProvider.totalBorrowed,
                           subtitle: 'You need to repay',
                           color: Colors.orange,
                           currencySymbol: currencySymbol,
                           onTap: onNavigateToBorrowed,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _buildSmallStatCard(
-                          title: 'Total Income',
-                          amount: currentMonthIncome,
-                          subtitle: 'This month',
-                          color: Colors.green,
-                          currencySymbol: currencySymbol,
-                          onTap: onNavigateToIncomes,
                         ),
                       ),
                     ],
@@ -245,62 +241,17 @@ class DashboardScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildHeroCard({
+  Widget _buildAvailableBalanceCard({
     required BuildContext context,
-    required double remaining,
-    required double budget,
-    required double spent,
-    required double progress,
+    required double balance,
     required String currencySymbol,
-    required SettingsProvider settingsProvider,
+    required VoidCallback onEdit,
   }) {
-    final bool isLow = remaining < 0 || progress > 0.9;
-    
-    // Gradient colors based on status
-    final List<Color> gradientColors = isLow 
-        ? [const Color(0xFFE53935), const Color(0xFFC62828)] // Red gradient
-        : [const Color(0xFF3F51B5), const Color(0xFF1A237E)]; // Indigo/Purple gradient
+    final List<Color> gradientColors = [const Color(0xFF3F51B5), const Color(0xFF1A237E)]; // Indigo/Purple gradient
         
-    return GestureDetector(
-      onTap: () {
-        final TextEditingController controller = TextEditingController(text: remaining.toStringAsFixed(0));
-        showDialog(
-          context: context,
-          builder: (context) {
-            return AlertDialog(
-              title: const Text('Edit Available Balance'),
-              content: TextField(
-                controller: controller,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                decoration: InputDecoration(
-                  labelText: 'Available Balance',
-                  prefixText: currencySymbol,
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: const Text('Cancel'),
-                ),
-                ElevatedButton(
-                  onPressed: () {
-                    final targetRemaining = double.tryParse(controller.text);
-                    if (targetRemaining != null) {
-                      final newBudget = targetRemaining - remaining + budget;
-                      settingsProvider.setMonthlyBudget(newBudget);
-                    }
-                    Navigator.pop(context);
-                  },
-                  child: const Text('Save'),
-                ),
-              ],
-            );
-          },
-        );
-      },
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(24),
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: gradientColors,
@@ -321,7 +272,7 @@ class DashboardScreen extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(Icons.account_balance_wallet, color: Colors.white.withOpacity(0.8), size: 20),
+              Icon(Icons.credit_card, color: Colors.white.withOpacity(0.8), size: 20),
               const SizedBox(width: 8),
               Text(
                 'Available Balance',
@@ -332,73 +283,53 @@ class DashboardScreen extends StatelessWidget {
                   letterSpacing: 0.5,
                 ),
               ),
-              const SizedBox(width: 4),
-              Icon(Icons.edit, color: Colors.white.withOpacity(0.6), size: 16),
             ],
           ),
           const SizedBox(height: 12),
           
-          TweenAnimationBuilder<double>(
-            tween: Tween<double>(begin: 0, end: remaining),
-            duration: const Duration(milliseconds: 1000),
-            curve: Curves.easeOutCubic,
-            builder: (context, value, child) {
-              return Text(
-                '$currencySymbol${value.toStringAsFixed(2)}',
-                style: const TextStyle(
-                  fontSize: 40,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                  letterSpacing: -0.5,
-                ),
-              );
-            },
-          ),
-          
-          const SizedBox(height: 28),
-          
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                '$currencySymbol${spent.toStringAsFixed(0)} spent',
-                style: TextStyle(
-                  color: Colors.white.withOpacity(0.8),
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                ),
+              TweenAnimationBuilder<double>(
+                tween: Tween<double>(begin: 0, end: balance),
+                duration: const Duration(milliseconds: 1000),
+                curve: Curves.easeOutCubic,
+                builder: (context, value, child) {
+                  return Text(
+                    '$currencySymbol${value.toStringAsFixed(2)}',
+                    style: const TextStyle(
+                      fontSize: 40,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                      letterSpacing: -0.5,
+                    ),
+                  );
+                },
               ),
-              Text(
-                '${(progress * 100).toStringAsFixed(1)}%',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 14,
+              const SizedBox(width: 8),
+              Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  onTap: onEdit,
+                  borderRadius: BorderRadius.circular(16),
+                  child: Padding(
+                    padding: const EdgeInsets.all(8.0),
+                    child: Icon(Icons.edit, color: Colors.white.withOpacity(0.9), size: 24),
+                  ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 8),
           
-          ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: TweenAnimationBuilder<double>(
-              tween: Tween<double>(begin: 0, end: progress),
-              duration: const Duration(milliseconds: 1200),
-              curve: Curves.easeOutCubic,
-              builder: (context, value, child) {
-                return LinearProgressIndicator(
-                  value: value,
-                  minHeight: 8,
-                  backgroundColor: Colors.white.withOpacity(0.2),
-                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white.withOpacity(0.9)),
-                );
-              },
+          const SizedBox(height: 8),
+          Text(
+            'Money you currently have',
+            style: TextStyle(
+              color: Colors.white.withOpacity(0.8),
+              fontSize: 14,
             ),
           ),
         ],
       ),
-    ),
     );
   }
 
@@ -468,6 +399,62 @@ class DashboardScreen extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+
+  void _showEditBalanceDialog(BuildContext context, double currentBalance, String currencySymbol, SettingsProvider settingsProvider) {
+    final controller = TextEditingController(text: currentBalance.toStringAsFixed(0));
+    
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        return AlertDialog(
+          title: const Text('Edit Available Balance'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('How much money do you currently have?'),
+              const SizedBox(height: 16),
+              TextField(
+                controller: controller,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                decoration: InputDecoration(
+                  labelText: 'Available Balance',
+                  prefixText: currencySymbol,
+                  border: const OutlineInputBorder(),
+                ),
+                autofocus: true,
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'This is your current available money.',
+                style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                final newBalance = double.tryParse(controller.text);
+                if (newBalance != null) {
+                  final difference = newBalance - currentBalance;
+                  if (difference != 0) {
+                    final newOffset = settingsProvider.balanceOffset + difference;
+                    await settingsProvider.setBalanceOffset(newOffset);
+                  }
+                  Navigator.of(ctx).pop();
+                }
+              },
+              child: const Text('Save'),
+            ),
+          ],
+        );
+      },
     );
   }
 

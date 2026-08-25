@@ -4,8 +4,9 @@ import '../utils/constants.dart';
 
 class CategoryPieChart extends StatefulWidget {
   final Map<String, double> categoryTotals;
+  final String currencySymbol;
 
-  const CategoryPieChart({super.key, required this.categoryTotals});
+  const CategoryPieChart({super.key, required this.categoryTotals, this.currencySymbol = 'Rs. '});
 
   @override
   State<CategoryPieChart> createState() => _CategoryPieChartState();
@@ -17,12 +18,12 @@ class _CategoryPieChartState extends State<CategoryPieChart> {
   @override
   Widget build(BuildContext context) {
     if (widget.categoryTotals.isEmpty) {
-      return const SizedBox(
+      return SizedBox(
         height: 200,
         child: Center(
           child: Text(
             'No data available for charts.',
-            style: TextStyle(color: Colors.grey),
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5)),
           ),
         ),
       );
@@ -81,10 +82,11 @@ class _CategoryPieChartState extends State<CategoryPieChart> {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  '$category: Rs. ${total.toInt()} (${percentage.toStringAsFixed(1)}%)',
+                  '$category: ${widget.currencySymbol}${total.toInt()} (${percentage.toStringAsFixed(1)}%)',
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: isTouched ? FontWeight.bold : FontWeight.normal,
+                    color: Theme.of(context).colorScheme.onSurface.withOpacity(0.8),
                   ),
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -131,15 +133,16 @@ class _CategoryPieChartState extends State<CategoryPieChart> {
                     'Total',
                     style: TextStyle(
                       fontSize: 14,
-                      color: Colors.grey.shade600,
+                      color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Rs. ${(totalSum / 1000).toStringAsFixed(1)}k',
-                    style: const TextStyle(
+                    '${widget.currencySymbol}${(totalSum / 1000).toStringAsFixed(1)}k',
+                    style: TextStyle(
                       fontSize: 24,
                       fontWeight: FontWeight.bold,
+                      color: Theme.of(context).colorScheme.onSurface,
                     ),
                   ),
                 ],

@@ -43,7 +43,7 @@ class ActivityItem {
           date: expense.date,
           type: ActivityType.income,
           subtitle: 'Income',
-          icon: Icons.account_balance_wallet,
+          icon: Icons.account_balance_wallet_rounded,
         ));
       } else {
         activities.add(ActivityItem(
@@ -67,7 +67,7 @@ class ActivityItem {
         date: loan.date,
         type: loan.type == 'lent' ? ActivityType.lent : ActivityType.borrowed,
         subtitle: loan.type == 'lent' ? 'Lent Money' : 'Borrowed Money',
-        icon: loan.type == 'lent' ? Icons.arrow_upward : Icons.arrow_downward,
+        icon: loan.type == 'lent' ? Icons.arrow_upward_rounded : Icons.arrow_downward_rounded,
       ));
     }
 
@@ -84,7 +84,7 @@ class ActivityItem {
         date: rep.date,
         type: ActivityType.repayment,
         subtitle: 'Repayment',
-        icon: isLent ? Icons.south_west : Icons.north_east,
+        icon: isLent ? Icons.south_west_rounded : Icons.north_east_rounded,
       ));
     }
 

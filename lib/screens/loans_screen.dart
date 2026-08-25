@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/loan_provider.dart';
+import '../providers/settings_provider.dart';
+import '../utils/constants.dart';
 import '../widgets/person_summary_card.dart';
 import 'person_details_screen.dart';
 
@@ -15,15 +17,7 @@ class LoansScreen extends StatefulWidget {
 
 class _LoansScreenState extends State<LoansScreen> {
   String _searchQuery = '';
-  String _filterStatus = 'all'; // all, pending, repaid
-  bool _isSearching = false;
-  final TextEditingController _searchController = TextEditingController();
-
-  @override
-  void dispose() {
-    _searchController.dispose();
-    super.dispose();
-  }
+  String _filterStatus = 'all';
 
   @override
   Widget build(BuildContext context) {
@@ -31,151 +25,182 @@ class _LoansScreenState extends State<LoansScreen> {
       length: 2,
       initialIndex: widget.initialTabIndex,
       child: Scaffold(
-        appBar: AppBar(
-          title: _isSearching
-              ? TextField(
-                  controller: _searchController,
-                  autofocus: true,
-                  decoration: const InputDecoration(
-                    hintText: 'Search by name or reason...',
-                    border: InputBorder.none,
-                    hintStyle: TextStyle(color: Colors.white70),
-                  ),
-                  style: const TextStyle(color: Colors.white),
-                  onChanged: (value) {
-                    setState(() {
-                      _searchQuery = value.toLowerCase();
-                    });
-                  },
-                )
-              : const Text('Loans & Debts'),
-          actions: [
-            IconButton(
-              icon: Icon(_isSearching ? Icons.close : Icons.search),
-              onPressed: () {
-                setState(() {
-                  _isSearching = !_isSearching;
-                  if (!_isSearching) {
-                    _searchController.clear();
-                    _searchQuery = '';
-                  }
-                });
-              },
-            ),
-            PopupMenuButton<String>(
-              onSelected: (value) {
-                setState(() {
-                  _filterStatus = value;
-                });
-              },
-              icon: const Icon(Icons.filter_list),
-              itemBuilder: (context) => [
-                PopupMenuItem(
-                  value: 'all',
-                  child: Row(
-                    children: [
-                      Icon(Icons.all_inclusive, color: _filterStatus == 'all' ? Theme.of(context).colorScheme.primary : null),
-                      const SizedBox(width: 8),
-                      const Text('All'),
-                    ],
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        body: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // iOS-style Large Title
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+                child: Text(
+                  'Loans & Debts',
+                  style: TextStyle(
+                    fontFamily: AppTypography.fontFamily,
+                    fontSize: AppTypography.largeTitle,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.37,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
-                PopupMenuItem(
-                  value: 'pending',
-                  child: Row(
-                    children: [
-                      Icon(Icons.pending_actions, color: _filterStatus == 'pending' ? Theme.of(context).colorScheme.primary : null),
-                      const SizedBox(width: 8),
-                      const Text('Pending Only'),
-                    ],
+              ),
+
+              // Search Bar
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.surface,
+                    borderRadius: BorderRadius.circular(AppRadius.medium),
+                    border: Border.all(color: Theme.of(context).dividerTheme.color ?? AppColors.systemGray5, width: 0.5),
                   ),
-                ),
-                PopupMenuItem(
-                  value: 'repaid',
-                  child: Row(
-                    children: [
-                      Icon(Icons.check_circle_outline, color: _filterStatus == 'repaid' ? Theme.of(context).colorScheme.primary : null),
-                      const SizedBox(width: 8),
-                      const Text('Repaid Only'),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ],
-          bottom: const TabBar(
-            tabs: [
-              Tab(text: 'I Borrowed'),
-              Tab(text: 'I Lent'),
-            ],
-          ),
-        ),
-        body: Column(
-          children: [
-            // Search Bar
-            Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: Theme.of(context).cardColor,
-                  borderRadius: BorderRadius.circular(16),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.04),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
+                  child: TextField(
+                    style: const TextStyle(
+                      fontFamily: AppTypography.fontFamily,
+                      fontSize: AppTypography.body,
                     ),
+                    decoration: const InputDecoration(
+                      hintText: 'Search people...',
+                      border: InputBorder.none,
+                      contentPadding: EdgeInsets.symmetric(vertical: 14, horizontal: 16),
+                      prefixIcon: Icon(Icons.search_rounded, color: AppColors.systemGray, size: 20),
+                    ),
+                    onChanged: (value) {
+                      setState(() {
+                        _searchQuery = value.toLowerCase();
+                      });
+                    },
+                  ),
+                ),
+              ),
+
+              // iOS-style Segmented Control for Filter
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                child: Container(
+                  padding: const EdgeInsets.all(3),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).dividerTheme.color ?? AppColors.systemGray6,
+                    borderRadius: BorderRadius.circular(AppRadius.small),
+                  ),
+                  child: Row(
+                    children: [
+                      _buildFilterTab('All', 'all'),
+                      _buildFilterTab('Pending', 'pending'),
+                      _buildFilterTab('Repaid', 'repaid'),
+                    ],
+                  ),
+                ),
+              ),
+
+              // Tab Bar
+              Container(
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surface,
+            border: Border(
+              bottom: BorderSide(color: Theme.of(context).dividerTheme.color ?? AppColors.systemGray5, width: 0.5),
+            ),
+          ),
+                child: const TabBar(
+                  labelColor: AppColors.primary,
+                  unselectedLabelColor: AppColors.secondaryLabel,
+                  labelStyle: TextStyle(
+                    fontFamily: AppTypography.fontFamily,
+                    fontSize: AppTypography.subhead,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  unselectedLabelStyle: TextStyle(
+                    fontFamily: AppTypography.fontFamily,
+                    fontSize: AppTypography.subhead,
+                    fontWeight: FontWeight.w500,
+                  ),
+                  indicatorColor: AppColors.primary,
+                  indicatorWeight: 2,
+                  tabs: [
+                    Tab(text: 'I Borrowed'),
+                    Tab(text: 'I Lent'),
                   ],
                 ),
-                child: TextField(
-                  decoration: InputDecoration(
-                    hintText: 'Search people...',
-                    prefixIcon: const Icon(Icons.search, color: Colors.grey),
-                    border: InputBorder.none,
-                    contentPadding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
-                  ),
-                  onChanged: (value) {
-                    setState(() {
-                      _searchQuery = value.toLowerCase();
-                    });
+              ),
+
+              // Tab Content
+              Expanded(
+                child: Consumer2<LoanProvider, SettingsProvider>(
+                  builder: (context, loanProvider, settingsProvider, child) {
+                    if (loanProvider.isLoading) {
+                      return const Center(child: CircularProgressIndicator());
+                    }
+
+                    final currencySymbol = getCurrencySymbol(settingsProvider.currency);
+
+                    final allFilteredLoans = loanProvider.loans.where((l) {
+                      final matchesSearch = l.name.toLowerCase().contains(_searchQuery);
+                      final matchesFilter = _filterStatus == 'all' ||
+                          (_filterStatus == 'pending' && !l.isRepaid && (l.amount - l.paidAmount) > 0) ||
+                          (_filterStatus == 'repaid' && (l.isRepaid || (l.amount - l.paidAmount) <= 0));
+                      return matchesSearch && matchesFilter;
+                    }).toList();
+
+                    final borrowedLoans = allFilteredLoans.where((l) => l.type == 'borrowed').toList();
+                    final lentLoans = allFilteredLoans.where((l) => l.type == 'lent').toList();
+
+                    return TabBarView(
+                      children: [
+                        _buildPersonList(context, borrowedLoans, 'No borrowed money matches your criteria.', 'borrowed', currencySymbol),
+                        _buildPersonList(context, lentLoans, 'No lent money matches your criteria.', 'lent', currencySymbol),
+                      ],
+                    );
                   },
                 ),
               ),
-            ),
-            
-            Expanded(
-              child: Consumer<LoanProvider>(
-                builder: (context, loanProvider, child) {
-                  if (loanProvider.isLoading) {
-                    return const Center(child: CircularProgressIndicator());
-                  }
-
-                  final allFilteredLoans = loanProvider.loans.where((l) {
-                    return l.name.toLowerCase().contains(_searchQuery);
-                  }).toList();
-
-                  final borrowedLoans = allFilteredLoans.where((l) => l.type == 'borrowed').toList();
-                  final lentLoans = allFilteredLoans.where((l) => l.type == 'lent').toList();
-
-                  return TabBarView(
-                    children: [
-                      // Borrowed Tab
-                      _buildPersonList(context, borrowedLoans, 'No borrowed money matches your criteria.', 'borrowed'),
-                      
-                      // Lent Tab
-                      _buildPersonList(context, lentLoans, 'No lent money matches your criteria.', 'lent'),
-                    ],
-                  );
-                },
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildPersonList(BuildContext context, List loans, String emptyMessage, String defaultType) {
+  Widget _buildFilterTab(String label, String value) {
+    final isSelected = _filterStatus == value;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () {
+          setState(() {
+            _filterStatus = value;
+          });
+        },
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          decoration: BoxDecoration(
+            color: isSelected ? Theme.of(context).colorScheme.surface : Colors.transparent,
+            borderRadius: BorderRadius.circular(AppRadius.small - 1),
+            boxShadow: isSelected
+                ? [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.06),
+                      blurRadius: 4,
+                      offset: const Offset(0, 1),
+                    ),
+                  ]
+                : null,
+          ),
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontFamily: AppTypography.fontFamily,
+              fontSize: AppTypography.footnote,
+              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+              color: isSelected ? Theme.of(context).colorScheme.onSurface : AppColors.secondaryLabel,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPersonList(BuildContext context, List loans, String emptyMessage, String defaultType, String currencySymbol) {
     if (loans.isEmpty) {
       return Center(
         child: Padding(
@@ -183,17 +208,25 @@ class _LoansScreenState extends State<LoansScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.receipt_long_outlined, size: 64, color: Colors.grey.shade300),
+              Icon(Icons.receipt_long_rounded, size: 56, color: AppColors.systemGray4),
               const SizedBox(height: 16),
               Text(
                 emptyMessage,
-                style: const TextStyle(color: Colors.grey, fontSize: 16),
+                style: const TextStyle(
+                  fontFamily: AppTypography.fontFamily,
+                  fontSize: AppTypography.body,
+                  color: AppColors.secondaryLabel,
+                ),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 8),
               Text(
                 'Tap the + button to add your first transaction.',
-                style: TextStyle(color: Colors.grey.shade400, fontSize: 13),
+                style: TextStyle(
+                  fontFamily: AppTypography.fontFamily,
+                  fontSize: AppTypography.footnote,
+                  color: AppColors.systemGray,
+                ),
                 textAlign: TextAlign.center,
               ),
             ],
@@ -202,7 +235,6 @@ class _LoansScreenState extends State<LoansScreen> {
       );
     }
 
-    // Group loans by person name (case-insensitive)
     final Map<String, List<dynamic>> groupedLoans = {};
     for (var loan in loans) {
       final nameKey = loan.name.toLowerCase();
@@ -212,14 +244,12 @@ class _LoansScreenState extends State<LoansScreen> {
       groupedLoans[nameKey]!.add(loan);
     }
 
-    // Process into Active and History groups
     final List<Map<String, dynamic>> activePeople = [];
     final List<Map<String, dynamic>> historyPeople = [];
 
     groupedLoans.forEach((key, personLoans) {
-      // Find the original properly capitalized name
       final originalName = personLoans.first.name;
-      
+
       double totalOutstanding = 0;
       for (var loan in personLoans) {
         totalOutstanding += (loan.amount - loan.paidAmount);
@@ -237,7 +267,6 @@ class _LoansScreenState extends State<LoansScreen> {
       }
     });
 
-    // Sort by name
     activePeople.sort((a, b) => (a['name'] as String).compareTo(b['name'] as String));
     historyPeople.sort((a, b) => (a['name'] as String).compareTo(b['name'] as String));
 
@@ -250,10 +279,11 @@ class _LoansScreenState extends State<LoansScreen> {
             child: Text(
               'ACTIVE',
               style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.bold,
-                color: Colors.grey,
-                letterSpacing: 1.2,
+                fontFamily: AppTypography.fontFamily,
+                fontSize: AppTypography.caption1,
+                fontWeight: FontWeight.w600,
+                color: AppColors.secondaryLabel,
+                letterSpacing: 0.5,
               ),
             ),
           ),
@@ -262,6 +292,7 @@ class _LoansScreenState extends State<LoansScreen> {
                 totalOutstanding: p['outstanding'],
                 type: defaultType,
                 isHistory: false,
+                currencySymbol: currencySymbol,
                 onTap: () {
                   Navigator.of(context).push(
                     MaterialPageRoute(
@@ -277,14 +308,15 @@ class _LoansScreenState extends State<LoansScreen> {
 
         if (historyPeople.isNotEmpty) ...[
           const Padding(
-            padding: EdgeInsets.fromLTRB(20, 32, 20, 8),
+            padding: EdgeInsets.fromLTRB(20, 24, 20, 8),
             child: Text(
               'HISTORY',
               style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.bold,
-                color: Colors.grey,
-                letterSpacing: 1.2,
+                fontFamily: AppTypography.fontFamily,
+                fontSize: AppTypography.caption1,
+                fontWeight: FontWeight.w600,
+                color: AppColors.secondaryLabel,
+                letterSpacing: 0.5,
               ),
             ),
           ),
@@ -293,6 +325,7 @@ class _LoansScreenState extends State<LoansScreen> {
                 totalOutstanding: p['outstanding'],
                 type: defaultType,
                 isHistory: true,
+                currencySymbol: currencySymbol,
                 onTap: () {
                   Navigator.of(context).push(
                     MaterialPageRoute(

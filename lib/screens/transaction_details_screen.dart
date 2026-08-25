@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import '../models/activity_item.dart';
-import '../providers/auth_provider.dart';
 import '../providers/expense_provider.dart';
+import '../providers/settings_provider.dart';
 import '../providers/loan_provider.dart';
 import '../utils/constants.dart';
 
@@ -29,7 +29,6 @@ class _TransactionDetailsScreenState extends State<TransactionDetailsScreen> {
   @override
   void initState() {
     super.initState();
-    // delay calculation so providers can be accessed in initState without listen: false issues if needed
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _calculateBalances();
     });
@@ -38,11 +37,12 @@ class _TransactionDetailsScreenState extends State<TransactionDetailsScreen> {
   void _calculateBalances() {
     final expenseProvider = Provider.of<ExpenseProvider>(context, listen: false);
     final loanProvider = Provider.of<LoanProvider>(context, listen: false);
+    final settingsProvider = Provider.of<SettingsProvider>(context, listen: false);
 
-    double balance = 0.0;
-    
+    double balance = settingsProvider.balanceOffset;
+
     for (var exp in expenseProvider.expenses) {
-      if (exp.date.isBefore(widget.item.date) || exp.date.isAtSameMomentAs(widget.item.date) && exp.id != widget.item.id) {
+      if ((exp.date.isBefore(widget.item.date) || exp.date.isAtSameMomentAs(widget.item.date)) && exp.id != widget.item.id) {
         if (exp.isIncome) {
           balance += exp.amount;
         } else {
@@ -52,7 +52,7 @@ class _TransactionDetailsScreenState extends State<TransactionDetailsScreen> {
     }
 
     for (var loan in loanProvider.loans) {
-      if (loan.date.isBefore(widget.item.date) || loan.date.isAtSameMomentAs(widget.item.date) && loan.id != widget.item.id) {
+      if ((loan.date.isBefore(widget.item.date) || loan.date.isAtSameMomentAs(widget.item.date)) && loan.id != widget.item.id) {
         if (loan.type == 'lent') {
           balance -= loan.amount;
         } else if (loan.type == 'borrowed') {
@@ -62,17 +62,15 @@ class _TransactionDetailsScreenState extends State<TransactionDetailsScreen> {
     }
 
     for (var rep in loanProvider.allRepayments) {
-      if (rep.date.isBefore(widget.item.date) || rep.date.isAtSameMomentAs(widget.item.date) && rep.id != widget.item.id) {
+      if ((rep.date.isBefore(widget.item.date) || rep.date.isAtSameMomentAs(widget.item.date)) && rep.id != widget.item.id) {
         try {
           final loan = loanProvider.loans.firstWhere((l) => l.id == rep.loanId);
           if (loan.type == 'lent') {
-            balance += rep.amount; 
+            balance += rep.amount;
           } else if (loan.type == 'borrowed') {
-            balance -= rep.amount; 
+            balance -= rep.amount;
           }
-        } catch (e) {
-          // loan not found
-        }
+        } catch (e) {}
       }
     }
 
@@ -94,9 +92,9 @@ class _TransactionDetailsScreenState extends State<TransactionDetailsScreen> {
         break;
       case ActivityType.repayment:
         if (widget.item.title.startsWith('Repaid by')) {
-          delta = widget.item.amount; 
+          delta = widget.item.amount;
         } else {
-          delta = -widget.item.amount; 
+          delta = -widget.item.amount;
         }
         break;
     }
@@ -114,7 +112,7 @@ class _TransactionDetailsScreenState extends State<TransactionDetailsScreen> {
   Widget build(BuildContext context) {
     Color iconColor;
     String prefix = '';
-    
+
     switch (widget.item.type) {
       case ActivityType.expense:
         iconColor = AppColors.error;
@@ -125,12 +123,12 @@ class _TransactionDetailsScreenState extends State<TransactionDetailsScreen> {
         prefix = '+ ';
         break;
       case ActivityType.borrowed:
-        iconColor = Colors.orange;
-        prefix = '+ '; // wait, borrowed money increases balance
+        iconColor = AppColors.systemOrange;
+        prefix = '+ ';
         break;
       case ActivityType.lent:
         iconColor = AppColors.primary;
-        prefix = '- '; // lent money decreases balance
+        prefix = '- ';
         break;
       case ActivityType.repayment:
         bool isRepaidTo = widget.item.title.startsWith('Repaid to');
@@ -140,87 +138,176 @@ class _TransactionDetailsScreenState extends State<TransactionDetailsScreen> {
     }
 
     return Scaffold(
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         title: const Text('Transaction Details'),
       ),
       body: _isCalculating
           ? const Center(child: CircularProgressIndicator())
-          : Padding(
-              padding: const EdgeInsets.all(24.0),
+          : SingleChildScrollView(
+              padding: const EdgeInsets.all(20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  // Transaction Card
                   Container(
-                    padding: const EdgeInsets.all(24.0),
+                    padding: const EdgeInsets.all(24),
                     decoration: BoxDecoration(
-                      color: Theme.of(context).cardColor,
-                      borderRadius: BorderRadius.circular(16),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.05),
-                          blurRadius: 10,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
+                      color: Theme.of(context).colorScheme.surface,
+                      borderRadius: BorderRadius.circular(AppRadius.large),
+                      border: Border.all(color: Theme.of(context).dividerTheme.color ?? AppColors.systemGray5, width: 0.5),
                     ),
                     child: Column(
                       children: [
                         Container(
-                          width: 64,
-                          height: 64,
+                          width: 60,
+                          height: 60,
                           decoration: BoxDecoration(
-                            color: iconColor.withOpacity(0.12),
+                            color: iconColor.withOpacity(0.1),
                             shape: BoxShape.circle,
                           ),
-                          child: Icon(widget.item.icon, color: iconColor, size: 32),
+                          child: Icon(widget.item.icon, color: iconColor, size: 30),
                         ),
                         const SizedBox(height: 16),
                         Text(
                           widget.item.title,
-                          style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
+                          style: TextStyle(
+                            fontFamily: AppTypography.fontFamily,
+                            fontSize: AppTypography.title3,
+                            fontWeight: FontWeight.w600,
+                            color: Theme.of(context).colorScheme.onSurface,
+                          ),
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          '$prefix${widget.item.amount.toStringAsFixed(0)}',
+                          '$prefix${widget.currencySymbol}${widget.item.amount.toStringAsFixed(0)}',
                           style: TextStyle(
-                            fontSize: 28,
-                            fontWeight: FontWeight.bold,
+                            fontFamily: AppTypography.fontFamily,
+                            fontSize: 34,
+                            fontWeight: FontWeight.w700,
                             color: iconColor,
+                            letterSpacing: -0.5,
                           ),
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 8),
                         Text(
-                          DateFormat('MMM d, yyyy · jm').format(widget.item.date),
-                          style: TextStyle(color: Colors.grey.shade600),
+                          DateFormat('EEEE, MMM d, yyyy · jm').format(widget.item.date),
+                          style: const TextStyle(
+                            fontFamily: AppTypography.fontFamily,
+                            fontSize: AppTypography.footnote,
+                            color: AppColors.secondaryLabel,
+                          ),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 32),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text('Balance before', style: Theme.of(context).textTheme.titleMedium),
-                      Text(
-                        '${widget.currencySymbol}${_balanceBefore.toStringAsFixed(0)}',
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-                      ),
-                    ],
+
+                  const SizedBox(height: 24),
+
+                  // Balance Info
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.surface,
+                      borderRadius: BorderRadius.circular(AppRadius.large),
+                      border: Border.all(color: Theme.of(context).dividerTheme.color ?? AppColors.systemGray5, width: 0.5),
+                    ),
+                    child: Column(
+                      children: [
+                        _buildInfoRow(
+                          title: 'Net cashflow before this',
+                          subtitle: 'Sum of all other transactions',
+                          value: '${widget.currencySymbol}${_balanceBefore.toStringAsFixed(0)}',
+                          valueColor: _balanceBefore >= 0 ? AppColors.success : AppColors.error,
+                        ),
+                        const Divider(height: 32),
+                        _buildInfoRow(
+                          title: 'Net cashflow after this',
+                          subtitle: 'Includes this transaction',
+                          value: '${widget.currencySymbol}${_balanceAfter.toStringAsFixed(0)}',
+                          valueColor: _balanceAfter >= 0 ? AppColors.success : AppColors.error,
+                        ),
+                      ],
+                    ),
                   ),
-                  const Divider(height: 32),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text('Balance after', style: Theme.of(context).textTheme.titleMedium),
-                      Text(
-                        '${widget.currencySymbol}${_balanceAfter.toStringAsFixed(0)}',
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-                      ),
-                    ],
+
+                  const SizedBox(height: 16),
+
+                  // Info Note
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: AppColors.primary.withOpacity(0.06),
+                      borderRadius: BorderRadius.circular(AppRadius.medium),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(Icons.info_outline_rounded, size: 16, color: AppColors.primary.withOpacity(0.7)),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Includes: income, expenses, loans lent/borrowed, and repayments',
+                            style: TextStyle(
+                              fontFamily: AppTypography.fontFamily,
+                              fontSize: AppTypography.footnote,
+                              color: AppColors.primary.withOpacity(0.7),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),
             ),
+    );
+  }
+
+  Widget _buildInfoRow({
+    required String title,
+    required String subtitle,
+    required String value,
+    required Color valueColor,
+  }) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  fontFamily: AppTypography.fontFamily,
+                  fontSize: AppTypography.subhead,
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.textLight,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                subtitle,
+                style: const TextStyle(
+                  fontFamily: AppTypography.fontFamily,
+                  fontSize: AppTypography.caption1,
+                  color: AppColors.secondaryLabel,
+                ),
+              ),
+            ],
+          ),
+        ),
+        Text(
+          value,
+          style: TextStyle(
+            fontFamily: AppTypography.fontFamily,
+            fontSize: AppTypography.subhead,
+            fontWeight: FontWeight.w600,
+            color: valueColor,
+            letterSpacing: -0.3,
+          ),
+        ),
+      ],
     );
   }
 }

@@ -4,9 +4,10 @@ import '../utils/constants.dart';
 class PersonSummaryCard extends StatelessWidget {
   final String personName;
   final double totalOutstanding;
-  final String type; // 'borrowed' or 'lent'
+  final String type;
   final VoidCallback onTap;
   final bool isHistory;
+  final String currencySymbol;
 
   const PersonSummaryCard({
     super.key,
@@ -15,100 +16,81 @@ class PersonSummaryCard extends StatelessWidget {
     required this.type,
     required this.onTap,
     this.isHistory = false,
+    this.currencySymbol = 'Rs. ',
   });
 
   @override
   Widget build(BuildContext context) {
     final bool isBorrowed = type == 'borrowed';
     final Color typeColor = isBorrowed ? AppColors.error : AppColors.success;
-    final Color displayColor = isHistory ? Colors.grey : typeColor;
+    final Color displayColor = isHistory ? AppColors.systemGray : typeColor;
 
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(16),
-          child: Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Row(
-              children: [
-                // Tinted Icon
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: displayColor.withOpacity(0.12),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Icon(
-                    Icons.person,
-                    color: displayColor,
-                    size: 24,
-                  ),
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surface,
+          borderRadius: BorderRadius.circular(AppRadius.medium),
+          border: Border.all(color: Theme.of(context).dividerTheme.color ?? AppColors.systemGray5, width: 0.5),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: displayColor.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(AppRadius.medium),
+              ),
+              child: Icon(
+                Icons.person_rounded,
+                color: displayColor,
+                size: 22,
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(
+                personName,
+                style: TextStyle(
+                  fontFamily: AppTypography.fontFamily,
+                  fontWeight: FontWeight.w600,
+                  fontSize: AppTypography.subhead,
+                  color: isHistory ? AppColors.secondaryLabel : Theme.of(context).colorScheme.onSurface,
                 ),
-                const SizedBox(width: 16),
-                
-                // Name
-                Expanded(
-                  child: Text(
-                    personName,
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
-                      color: isHistory ? Colors.grey.shade600 : null,
-                    ),
-                  ),
-                ),
-                
-                // Amount Pill or Fully Repaid Pill
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: isHistory ? Colors.grey.withOpacity(0.1) : typeColor.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: isHistory 
-                    ? Row(
-                        children: [
-                          const Icon(Icons.check_circle, color: Colors.grey, size: 14),
-                          const SizedBox(width: 4),
-                          Text(
-                            'Fully Repaid',
-                            style: TextStyle(
-                              color: Colors.grey.shade700,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      )
-                    : Text(
-                        'Rs. ${totalOutstanding.toStringAsFixed(0)}',
+              ),
+            ),
+            isHistory
+                ? Row(
+                    children: [
+                      const Icon(Icons.check_circle_rounded, color: AppColors.systemGray, size: 14),
+                      const SizedBox(width: 4),
+                      const Text(
+                        'Fully Repaid',
                         style: TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 14,
-                          color: typeColor,
+                          fontFamily: AppTypography.fontFamily,
+                          color: AppColors.secondaryLabel,
+                          fontSize: AppTypography.footnote,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
-                ),
-                const SizedBox(width: 4),
-                Icon(Icons.chevron_right, color: Colors.grey.shade400),
-              ],
-            ),
-          ),
+                    ],
+                  )
+                : Text(
+                    '$currencySymbol${totalOutstanding.toStringAsFixed(0)}',
+                    style: TextStyle(
+                      fontFamily: AppTypography.fontFamily,
+                      fontWeight: FontWeight.w700,
+                      fontSize: AppTypography.subhead,
+                      color: typeColor,
+                      letterSpacing: -0.3,
+                    ),
+                  ),
+            const SizedBox(width: 8),
+            Icon(Icons.chevron_right_rounded, color: Theme.of(context).dividerTheme.color ?? AppColors.systemGray4, size: 20),
+          ],
         ),
       ),
     );

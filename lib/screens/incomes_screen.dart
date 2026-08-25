@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/expense_provider.dart';
+import '../providers/settings_provider.dart';
 import '../widgets/expense_card.dart';
+import '../widgets/empty_state.dart';
 import '../utils/constants.dart';
 import 'add_income_screen.dart';
 
@@ -11,54 +13,76 @@ class IncomesScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('All Incomes'),
-        backgroundColor: AppColors.success,
-        foregroundColor: Colors.white,
-      ),
-      body: Consumer<ExpenseProvider>(
-        builder: (context, provider, child) {
-          if (provider.isLoading) {
-            return const Center(child: CircularProgressIndicator());
-          }
-
-          // Filter expenses to only show incomes
-          final incomes = provider.expenses.where((e) => e.isIncome).toList();
-
-          if (incomes.isEmpty) {
-            return const Center(
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
               child: Text(
-                'No incomes found.\nStart adding some!',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 18, color: Colors.grey),
+                'Incomes',
+                style: TextStyle(
+                  fontFamily: AppTypography.fontFamily,
+                  fontSize: AppTypography.largeTitle,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.37,
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
               ),
-            );
-          }
+            ),
+            Expanded(
+              child: Consumer2<ExpenseProvider, SettingsProvider>(
+                builder: (context, provider, settingsProvider, child) {
+                  if (provider.isLoading) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
 
-          return ListView.builder(
-            itemCount: incomes.length,
-            itemBuilder: (context, index) {
-              final income = incomes[index];
-              return ExpenseCard(
-                expense: income,
-                onDelete: () {
-                  provider.deleteExpense(income.id!);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Income deleted')),
-                  );
-                },
-                onEdit: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => AddIncomeScreen(income: income),
+                  final incomes = provider.expenses.where((e) => e.isIncome).toList();
+
+                  if (incomes.isEmpty) {
+                    return const EmptyState(
+                      icon: Icons.account_balance_wallet_rounded,
+                      title: 'No incomes yet',
+                      subtitle: 'Tap the + button to add your first income',
+                    );
+                  }
+
+                  return RefreshIndicator(
+                    onRefresh: () async {
+                      await provider.loadAllExpenses();
+                    },
+                    child: ListView.builder(
+                      padding: const EdgeInsets.only(top: 4, bottom: 100),
+                      itemCount: incomes.length,
+                      itemBuilder: (context, index) {
+                        final income = incomes[index];
+                        return ExpenseCard(
+                          expense: income,
+                          currencySymbol: getCurrencySymbol(settingsProvider.currency),
+                          onDelete: () {
+                            provider.deleteExpense(income.id!);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('Income deleted')),
+                            );
+                          },
+                          onEdit: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => AddIncomeScreen(income: income),
+                              ),
+                            );
+                          },
+                        );
+                      },
                     ),
                   );
                 },
-              );
-            },
-          );
-        },
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

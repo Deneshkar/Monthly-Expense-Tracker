@@ -7,146 +7,152 @@ class ExpenseCard extends StatelessWidget {
   final Expense expense;
   final VoidCallback onDelete;
   final VoidCallback onEdit;
+  final String currencySymbol;
 
   const ExpenseCard({
     super.key,
     required this.expense,
     required this.onDelete,
     required this.onEdit,
+    this.currencySymbol = 'Rs. ',
   });
 
   @override
   Widget build(BuildContext context) {
-    Color iconColor = AppColors.primary;
-    Color amountColor = AppColors.error;
+    final bool isIncome = expense.isIncome;
+    Color iconColor = isIncome ? AppColors.success : AppCategories.getCategoryColor(expense.category);
+    Color amountColor = isIncome ? AppColors.success : AppColors.error;
 
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
+    return Dismissible(
+      key: ValueKey(expense.id),
+      direction: DismissDirection.endToStart,
+      confirmDismiss: (direction) async {
+        return await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('Delete Record'),
+            content: const Text('Are you sure you want to delete this record?'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(false),
+                child: const Text('Cancel'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(true),
+                child: const Text('Delete', style: TextStyle(color: AppColors.error)),
+              ),
+            ],
           ),
-        ],
+        );
+      },
+      onDismissed: (direction) => onDelete(),
+      background: Container(
+        alignment: Alignment.centerRight,
+        margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+        padding: const EdgeInsets.only(right: 20),
+        decoration: BoxDecoration(
+          color: AppColors.error,
+          borderRadius: BorderRadius.circular(AppRadius.medium),
+        ),
+        child: const Icon(Icons.delete_rounded, color: Colors.white, size: 24),
       ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onEdit,
-          borderRadius: BorderRadius.circular(16),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 8, 16),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                // Icon
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: iconColor.withOpacity(0.12),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Icon(
-                    AppCategories.getIconForCategory(expense.category),
-                    color: iconColor,
-                    size: 24,
-                  ),
+      child: GestureDetector(
+        onTap: onEdit,
+        child: Container(
+          margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surface,
+            borderRadius: BorderRadius.circular(AppRadius.medium),
+            border: Border.all(color: Theme.of(context).dividerTheme.color ?? AppColors.systemGray5, width: 0.5),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              // Icon
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: iconColor.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(AppRadius.medium),
                 ),
-                const SizedBox(width: 16),
+                child: Icon(
+                  AppCategories.getIconForCategory(expense.category),
+                  color: iconColor,
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: 14),
 
-                // Description + category + date
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        expense.description.isEmpty ? expense.category : expense.description,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 15,
-                        ),
+              // Description + category + date
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      expense.description.isEmpty ? expense.category : expense.description,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: AppTypography.fontFamily,
+                        fontWeight: FontWeight.w600,
+                        fontSize: AppTypography.subhead,
+                        color: Theme.of(context).colorScheme.onSurface,
                       ),
-                      const SizedBox(height: 4),
-                      if (expense.description.isNotEmpty) ...[
+                    ),
+                    const SizedBox(height: 3),
+                    Row(
+                      children: [
                         Text(
                           expense.category,
                           style: TextStyle(
-                            fontSize: 13,
-                            color: Colors.grey.shade500,
+                            fontFamily: AppTypography.fontFamily,
+                            fontSize: AppTypography.footnote,
+                            color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
                             fontWeight: FontWeight.w500,
                           ),
                         ),
-                        const SizedBox(height: 2),
-                      ],
-                      Text(
-                        DateFormat('MMM d, y').format(expense.date),
-                        style: TextStyle(
-                          color: Colors.grey.shade500,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
+                         Text(
+                          ' · ',
+                          style: TextStyle(
+                            color: Theme.of(context).dividerTheme.color ?? AppColors.systemGray3,
+                            fontSize: AppTypography.footnote,
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                // Amount Pill Badge
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: amountColor.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    'Rs. ${expense.amount.toStringAsFixed(0)}',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 14,
-                      color: amountColor,
+                        Text(
+                          DateFormat('MMM d').format(expense.date),
+                          style: TextStyle(
+                            fontFamily: AppTypography.fontFamily,
+                            color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
+                            fontSize: AppTypography.footnote,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
+                  ],
                 ),
+              ),
 
-                const SizedBox(width: 4),
-
-                // Delete button
-                IconButton(
-                  icon: const Icon(Icons.delete_outline, color: Colors.grey, size: 20),
-                  padding: const EdgeInsets.all(8),
-                  constraints: const BoxConstraints(),
-                  onPressed: () {
-                    showDialog(
-                      context: context,
-                      builder: (ctx) => AlertDialog(
-                        title: const Text('Delete Record'),
-                        content: const Text('Are you sure you want to delete this record?'),
-                        actions: [
-                          TextButton(
-                            onPressed: () => Navigator.of(ctx).pop(),
-                            child: const Text('Cancel'),
-                          ),
-                          TextButton(
-                            onPressed: () {
-                              Navigator.of(ctx).pop();
-                              onDelete();
-                            },
-                            child: const Text('Delete', style: TextStyle(color: AppColors.error)),
-                          ),
-                        ],
-                      ),
-                    );
-                  },
+              // Amount
+              Text(
+                '$currencySymbol${expense.amount.toStringAsFixed(0)}',
+                style: TextStyle(
+                  fontFamily: AppTypography.fontFamily,
+                  fontWeight: FontWeight.w600,
+                  fontSize: AppTypography.subhead,
+                  color: amountColor,
+                  letterSpacing: -0.3,
                 ),
-              ],
-            ),
+              ),
+
+              const SizedBox(width: 4),
+
+              // Chevron
+              Icon(Icons.chevron_right_rounded, color: Theme.of(context).dividerTheme.color ?? AppColors.systemGray4, size: 20),
+            ],
           ),
         ),
       ),

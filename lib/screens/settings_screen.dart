@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
-import 'package:intl/intl.dart';
 import '../providers/settings_provider.dart';
 import '../providers/expense_provider.dart';
 import '../providers/auth_provider.dart';
@@ -15,9 +14,7 @@ class SettingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Settings'),
-      ),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: Consumer3<SettingsProvider, ExpenseProvider, AuthProvider>(
         builder: (context, settings, expenseProvider, authProvider, child) {
           if (settings.isLoading) {
@@ -26,133 +23,301 @@ class SettingsScreen extends StatelessWidget {
 
           final user = authProvider.currentUser;
 
-          return ListView(
-            padding: const EdgeInsets.all(16.0),
-            children: [
-              // User Profile Section
-              if (user != null) ...[
-                Card(
-                  elevation: 1,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(12),
-                    onTap: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (context) => const EditProfileScreen(),
-                        ),
-                      );
-                    },
-                    child: ListTile(
-                      leading: CircleAvatar(
-                        backgroundColor: AppColors.primary.withOpacity(0.1),
-                        child: const Icon(Icons.person, color: AppColors.primary),
-                      ),
-                      title: Text(
-                        user.username,
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
-                      ),
-                      subtitle: Text(user.email),
-                      trailing: const Icon(Icons.edit, size: 20, color: Colors.grey),
+          return CustomScrollView(
+            slivers: [
+              // iOS-style Large Title
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+                  child: Text(
+                    'Settings',
+                    style: TextStyle(
+                      fontFamily: AppTypography.fontFamily,
+                      fontSize: AppTypography.largeTitle,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.37,
+                      color: Theme.of(context).colorScheme.onSurface,
                     ),
                   ),
                 ),
-                const SizedBox(height: 16),
-              ],
+              ),
 
-              // Theme settings
-              SwitchListTile(
-                title: const Text('Dark Mode'),
-                subtitle: const Text('Toggle between light and dark themes'),
-                secondary: const Icon(Icons.dark_mode),
-                value: settings.isDarkMode,
-                onChanged: (bool value) {
-                  settings.toggleDarkMode(value);
-                  // NOTE: In a complete app, we'd apply this theme change at the MaterialApp level.
-                  // Since we are using system theme currently in main.dart, we'll update it later.
-                },
-              ),
-              const Divider(),
-              
-              // Daily Reminder Settings
-              SwitchListTile(
-                title: const Text('Daily Reminder'),
-                subtitle: const Text('Get notified to log your expenses'),
-                secondary: const Icon(Icons.notifications_active),
-                value: settings.isDailyReminderEnabled,
-                onChanged: (bool value) {
-                  settings.setDailyReminderEnabled(value);
-                },
-              ),
-              if (settings.isDailyReminderEnabled)
-                ListTile(
-                  leading: const Icon(Icons.access_time),
-                  title: const Text('Reminder Time'),
-                  subtitle: Text('Current: ${settings.reminderTime.format(context)}'),
-                  trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                  onTap: () async {
-                    final newTime = await showTimePicker(
-                      context: context,
-                      initialTime: settings.reminderTime,
-                    );
-                    if (newTime != null) {
-                      settings.setReminderTime(newTime);
-                    }
-                  },
+              // User Profile Section
+              if (user != null)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+                    child: GestureDetector(
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (context) => const EditProfileScreen(),
+                          ),
+                        );
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).colorScheme.surface,
+                          borderRadius: BorderRadius.circular(AppRadius.medium),
+                          border: Border.all(color: Theme.of(context).dividerTheme.color ?? AppColors.systemGray5, width: 0.5),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 48,
+                              height: 48,
+                              decoration: BoxDecoration(
+                                color: AppColors.primary.withOpacity(0.1),
+                                borderRadius: BorderRadius.circular(AppRadius.medium),
+                              ),
+                              child: const Icon(Icons.person_rounded, color: AppColors.primary, size: 24),
+                            ),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    user.username,
+                                    style: TextStyle(
+                                      fontFamily: AppTypography.fontFamily,
+                                      fontWeight: FontWeight.w600,
+                                      fontSize: AppTypography.body,
+                                      color: Theme.of(context).colorScheme.onSurface,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    user.email,
+                                    style: TextStyle(
+                                      fontFamily: AppTypography.fontFamily,
+                                      fontSize: AppTypography.footnote,
+                                      color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Icon(Icons.chevron_right_rounded, color: Theme.of(context).dividerTheme.color ?? AppColors.systemGray3, size: 22),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
-              const Divider(),
-              
-              // Currency Settings
-              ListTile(
-                leading: const Icon(Icons.attach_money),
-                title: const Text('Currency'),
-                subtitle: Text('Current: ${settings.currency}'),
-                trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                onTap: () {
-                  _showCurrencyPicker(context, settings);
-                },
+
+              // Appearance Section
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(20, user != null ? 28 : 16, 20, 0),
+                    child: _buildSectionHeader(context, 'Appearance'),
+                ),
+              ),
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.surface,
+                      borderRadius: BorderRadius.circular(AppRadius.medium),
+                      border: Border.all(color: Theme.of(context).dividerTheme.color ?? AppColors.systemGray5, width: 0.5),
+                    ),
+                    child: Column(
+                      children: [
+                        _buildSettingsRow(
+                          context: context,
+                          icon: Icons.dark_mode_rounded,
+                          iconColor: AppColors.systemIndigo,
+                          title: 'Dark Mode',
+                          trailing: Switch.adaptive(
+                            value: settings.isDarkMode,
+                            onChanged: (bool value) {
+                              settings.toggleDarkMode(value);
+                            },
+                            activeColor: AppColors.primary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               ),
 
+              // Notifications Section
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 28, 20, 0),
+                    child: _buildSectionHeader(context, 'Notifications'),
+                ),
+              ),
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.surface,
+                      borderRadius: BorderRadius.circular(AppRadius.medium),
+                      border: Border.all(color: Theme.of(context).dividerTheme.color ?? AppColors.systemGray5, width: 0.5),
+                    ),
+                    child: Column(
+                      children: [
+                        _buildSettingsRow(
+                          context: context,
+                          icon: Icons.notifications_rounded,
+                          iconColor: AppColors.systemRed,
+                          title: 'Daily Reminder',
+                          trailing: Switch.adaptive(
+                            value: settings.isDailyReminderEnabled,
+                            onChanged: (bool value) {
+                              settings.setDailyReminderEnabled(value);
+                            },
+                            activeColor: AppColors.primary,
+                          ),
+                        ),
+                        if (settings.isDailyReminderEnabled)
+                          _buildSettingsRow(
+                            context: context,
+                            icon: Icons.access_time_rounded,
+                            iconColor: AppColors.systemOrange,
+                            title: 'Reminder Time',
+                            subtitle: settings.reminderTime.format(context),
+                            trailing: Icon(Icons.chevron_right_rounded, color: Theme.of(context).dividerTheme.color ?? AppColors.systemGray3, size: 22),
+                            onTap: () async {
+                              final newTime = await showTimePicker(
+                                context: context,
+                                initialTime: settings.reminderTime,
+                              );
+                              if (newTime != null) {
+                                settings.setReminderTime(newTime);
+                              }
+                            },
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
 
-              const Divider(),
-              
-              // Clear Data
-              ListTile(
-                leading: const Icon(Icons.delete_forever, color: AppColors.error),
-                title: const Text('Clear All Data', style: TextStyle(color: AppColors.error)),
-                subtitle: const Text('Warning: This cannot be undone!'),
-                onTap: () {
-                  _showClearDataConfirmation(context, expenseProvider);
-                },
+              // Data Section
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 28, 20, 0),
+                    child: _buildSectionHeader(context, 'Data'),
+                ),
               ),
-              const Divider(),
-              
-              // Logout
-              ListTile(
-                leading: const Icon(Icons.logout, color: AppColors.error),
-                title: const Text('Logout', style: TextStyle(color: AppColors.error, fontWeight: FontWeight.bold)),
-                subtitle: const Text('Log out of your account'),
-                onTap: () {
-                  _showLogoutConfirmation(context, authProvider);
-                },
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.surface,
+                      borderRadius: BorderRadius.circular(AppRadius.medium),
+                      border: Border.all(color: Theme.of(context).dividerTheme.color ?? AppColors.systemGray5, width: 0.5),
+                    ),
+                    child: Column(
+                      children: [
+                        _buildSettingsRow(
+                          context: context,
+                          icon: Icons.attach_money_rounded,
+                          iconColor: AppColors.systemGreen,
+                          title: 'Currency',
+                          subtitle: settings.currency,
+                          trailing: Icon(Icons.chevron_right_rounded, color: Theme.of(context).dividerTheme.color ?? AppColors.systemGray3, size: 22),
+                          onTap: () {
+                            _showCurrencyPicker(context, settings);
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               ),
-              const Divider(),
+
+              // Account Section
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 28, 20, 0),
+                    child: _buildSectionHeader(context, 'Account'),
+                ),
+              ),
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.surface,
+                      borderRadius: BorderRadius.circular(AppRadius.medium),
+                      border: Border.all(color: Theme.of(context).dividerTheme.color ?? AppColors.systemGray5, width: 0.5),
+                    ),
+                    child: Column(
+                      children: [
+                        _buildSettingsRow(
+                          context: context,
+                          icon: Icons.logout_rounded,
+                          iconColor: AppColors.error,
+                          title: 'Logout',
+                          titleColor: AppColors.error,
+                          onTap: () {
+                            _showLogoutConfirmation(context, authProvider);
+                          },
+                        ),
+                        _buildSettingsRow(
+                          context: context,
+                          icon: Icons.delete_forever_rounded,
+                          iconColor: AppColors.error,
+                          title: 'Clear All Data',
+                          titleColor: AppColors.error,
+                          subtitle: 'This cannot be undone',
+                          onTap: () {
+                            _showClearDataConfirmation(context, expenseProvider);
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
 
               // About
-              FutureBuilder<PackageInfo>(
-                future: PackageInfo.fromPlatform(),
-                builder: (context, snapshot) {
-                  final version = snapshot.hasData ? snapshot.data!.version : 'Loading...';
-                  final buildNumber = snapshot.hasData ? snapshot.data!.buildNumber : '';
-                  final versionString = buildNumber.isNotEmpty ? 'v$version+$buildNumber' : 'v$version';
-                  
-                  return ListTile(
-                    leading: const Icon(Icons.info, color: AppColors.primary),
-                    title: const Text('SpendWise', style: TextStyle(fontWeight: FontWeight.bold)),
-                    subtitle: Text('$versionString\n© Deneshkar DK'),
-                    isThreeLine: true,
-                  );
-                },
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 28, 20, 0),
+                    child: _buildSectionHeader(context, 'About'),
+                ),
+              ),
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.surface,
+                      borderRadius: BorderRadius.circular(AppRadius.medium),
+                      border: Border.all(color: Theme.of(context).dividerTheme.color ?? AppColors.systemGray5, width: 0.5),
+                    ),
+                    child: FutureBuilder<PackageInfo>(
+                      future: PackageInfo.fromPlatform(),
+                      builder: (context, snapshot) {
+                        final version = snapshot.hasData ? snapshot.data!.version : '...';
+                        final buildNumber = snapshot.hasData ? snapshot.data!.buildNumber : '';
+                        final versionString = buildNumber.isNotEmpty ? 'v$version+$buildNumber' : 'v$version';
+
+                        return _buildSettingsRow(
+                          context: context,
+                          icon: Icons.info_outline_rounded,
+                          iconColor: AppColors.primary,
+                          title: 'SpendWise',
+                          subtitle: '$versionString · © Deneshkar DK',
+                        );
+                      },
+                    ),
+                  ),
+                ),
+              ),
+
+              // Bottom padding
+              const SliverToBoxAdapter(
+                child: SizedBox(height: 100),
               ),
             ],
           );
@@ -161,9 +326,86 @@ class SettingsScreen extends StatelessWidget {
     );
   }
 
+  Widget _buildSectionHeader(BuildContext context, String title) {
+    return Text(
+      title.toUpperCase(),
+      style: TextStyle(
+        fontFamily: AppTypography.fontFamily,
+        fontSize: AppTypography.caption1,
+        fontWeight: FontWeight.w600,
+        color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
+        letterSpacing: 0.5,
+      ),
+    );
+  }
+
+  Widget _buildSettingsRow({
+    required BuildContext context,
+    required IconData icon,
+    required Color iconColor,
+    required String title,
+    Color? titleColor,
+    String? subtitle,
+    Widget? trailing,
+    VoidCallback? onTap,
+  }) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.medium),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Row(
+            children: [
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: iconColor.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(icon, color: iconColor, size: 18),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: TextStyle(
+                        fontFamily: AppTypography.fontFamily,
+                        fontSize: AppTypography.body,
+                        fontWeight: FontWeight.w500,
+                        color: titleColor ?? Theme.of(context).colorScheme.onSurface,
+                      ),
+                    ),
+                    if (subtitle != null) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle,
+                        style: TextStyle(
+                          fontFamily: AppTypography.fontFamily,
+                          fontSize: AppTypography.footnote,
+                          color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              if (trailing != null) trailing,
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   void _showCurrencyPicker(BuildContext context, SettingsProvider settings) {
     final currencies = ['LKR (Rs.)', 'USD (\$)', 'EUR (€)', 'GBP (£)'];
-    
+
     showDialog(
       context: context,
       builder: (ctx) {
@@ -173,9 +415,16 @@ class SettingsScreen extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: currencies.map((c) {
               return RadioListTile<String>(
-                title: Text(c),
+                title: Text(
+                  c,
+                  style: const TextStyle(
+                    fontFamily: AppTypography.fontFamily,
+                    fontSize: AppTypography.body,
+                  ),
+                ),
                 value: c,
                 groupValue: settings.currency,
+                activeColor: AppColors.primary,
                 onChanged: (value) {
                   if (value != null) {
                     settings.setCurrency(value);
@@ -190,8 +439,6 @@ class SettingsScreen extends StatelessWidget {
     );
   }
 
-
-
   void _showClearDataConfirmation(BuildContext context, ExpenseProvider expenseProvider) {
     showDialog(
       context: context,
@@ -204,8 +451,8 @@ class SettingsScreen extends StatelessWidget {
               onPressed: () => Navigator.of(ctx).pop(),
               child: const Text('Cancel'),
             ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: AppColors.error, foregroundColor: Colors.white),
+            TextButton(
+              style: TextButton.styleFrom(foregroundColor: AppColors.error),
               onPressed: () {
                 expenseProvider.clearAllExpenses();
                 Navigator.of(ctx).pop();
@@ -233,8 +480,8 @@ class SettingsScreen extends StatelessWidget {
               onPressed: () => Navigator.of(ctx).pop(),
               child: const Text('Cancel'),
             ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: AppColors.error, foregroundColor: Colors.white),
+            TextButton(
+              style: TextButton.styleFrom(foregroundColor: AppColors.error),
               onPressed: () {
                 Navigator.of(ctx).pop();
                 authProvider.logout();

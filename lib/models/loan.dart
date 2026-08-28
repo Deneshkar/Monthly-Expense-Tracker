@@ -49,6 +49,8 @@ class Loan {
     );
   }
 
+  double get remaining => amount - paidAmount;
+
   Loan copyWith({
     int? id,
     int? userId,
@@ -72,4 +74,16 @@ class Loan {
       isRepaid: isRepaid ?? this.isRepaid,
     );
   }
+}
+
+class LoanAllocation {
+  final Loan loan;
+  final double allocated;
+  final bool fullyRepaid;
+
+  const LoanAllocation({
+    required this.loan,
+    required this.allocated,
+    required this.fullyRepaid,
+  });
 }

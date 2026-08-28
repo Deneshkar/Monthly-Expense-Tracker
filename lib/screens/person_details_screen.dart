@@ -7,6 +7,7 @@ import '../providers/settings_provider.dart';
 import '../utils/constants.dart';
 import 'add_loan_screen.dart';
 import 'record_repayment_screen.dart';
+import 'lump_sum_payment_screen.dart';
 
 class PersonDetailsScreen extends StatelessWidget {
   final String personName;
@@ -65,7 +66,7 @@ class PersonDetailsScreen extends StatelessWidget {
                 flexibleSpace: FlexibleSpaceBar(
                   background: Container(
                     color: typeColor,
-                    padding: const EdgeInsets.fromLTRB(20, 90, 20, 20),
+                    padding: const EdgeInsets.fromLTRB(20, 70, 20, 16),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
@@ -89,7 +90,7 @@ class PersonDetailsScreen extends StatelessWidget {
                             letterSpacing: -0.5,
                           ),
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 10),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
@@ -106,6 +107,45 @@ class PersonDetailsScreen extends StatelessWidget {
                             ),
                           ],
                         ),
+                        if (totalOutstanding > 0) ...[
+                          const SizedBox(height: 6),
+                          GestureDetector(
+                            onTap: () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (context) => LumpSumPaymentScreen(
+                                    personName: personName,
+                                    type: type,
+                                    currencySymbol: currencySymbol,
+                                  ),
+                                ),
+                              );
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withOpacity(0.18),
+                                borderRadius: BorderRadius.circular(AppRadius.medium),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(Icons.add_rounded, size: 16, color: Colors.white),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    isBorrowed ? 'Pay Debt' : 'Receive Payment',
+                                    style: const TextStyle(
+                                      fontFamily: AppTypography.fontFamily,
+                                      color: Colors.white,
+                                      fontSize: AppTypography.footnote,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),

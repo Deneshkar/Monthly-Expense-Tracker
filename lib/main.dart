@@ -231,7 +231,6 @@ class ExpenseTrackerApp extends StatelessWidget {
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
         elevation: 2,
-        shape: CircleBorder(),
       ),
     );
   }
@@ -386,7 +385,6 @@ class ExpenseTrackerApp extends StatelessWidget {
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
         elevation: 2,
-        shape: CircleBorder(),
       ),
     );
   }

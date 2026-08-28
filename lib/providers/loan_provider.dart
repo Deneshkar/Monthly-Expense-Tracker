@@ -121,6 +121,127 @@ class LoanProvider extends ChangeNotifier {
     return DatabaseHelper.instance.readRepaymentsByLoan(loanId);
   }
 
+  /// Computes a FIFO allocation preview without mutating the database.
+  /// Returns how the [amount] would be distributed across active loans
+  /// for the given [personName] and [type], oldest first.
+  List<LoanAllocation> computeFifoAllocation({
+    required String personName,
+    required String type,
+    required double amount,
+  }) {
+    final activeLoans = _loans
+        .where((l) =>
+            l.type == type &&
+            l.name.toLowerCase() == personName.toLowerCase() &&
+            !l.isRepaid &&
+            l.remaining > 0)
+        .toList()
+      ..sort((a, b) => a.date.compareTo(b.date));
+
+    final allocations = <LoanAllocation>[];
+    var remaining = amount;
+
+    for (final loan in activeLoans) {
+      if (remaining <= 0) break;
+      final loanRemaining = loan.remaining;
+      final allocated = remaining.clamp(0.0, loanRemaining);
+      if (allocated > 0) {
+        allocations.add(LoanAllocation(
+          loan: loan,
+          allocated: allocated,
+          fullyRepaid: allocated >= loanRemaining,
+        ));
+        remaining -= allocated;
+      }
+    }
+
+    return allocations;
+  }
+
+  /// Applies a lump-sum payment across multiple loans using FIFO (oldest first).
+  /// Each loan gets its own Repayment record in the DB.
+  Future<List<LoanAllocation>> applyLumpSumPayment({
+    required String personName,
+    required String type,
+    required double amount,
+    required DateTime date,
+    String? note,
+  }) async {
+    if (_currentUserId == null) return [];
+
+    final activeLoans = _loans
+        .where((l) =>
+            l.type == type &&
+            l.name.toLowerCase() == personName.toLowerCase() &&
+            !l.isRepaid &&
+            l.remaining > 0)
+        .toList()
+      ..sort((a, b) => a.date.compareTo(b.date));
+
+    final allocations = <LoanAllocation>[];
+    var remaining = amount;
+
+    for (final loan in activeLoans) {
+      if (remaining <= 0) break;
+      final loanRemaining = loan.remaining;
+      final allocated = remaining.clamp(0.0, loanRemaining);
+      if (allocated > 0) {
+        final isFullyRepaid = allocated >= loanRemaining;
+        final noteText = note?.isNotEmpty == true
+            ? note
+            : (isFullyRepaid ? 'Fully settled via lump sum' : 'Partial lump sum payment');
+
+        final repayment = Repayment(
+          loanId: loan.id!,
+          userId: _currentUserId,
+          amount: allocated,
+          date: date,
+          note: noteText,
+        );
+        await DatabaseHelper.instance.createRepayment(repayment);
+
+        final newPaidAmount = (loan.paidAmount + allocated).clamp(0.0, loan.amount);
+        final updatedLoan = loan.copyWith(
+          paidAmount: newPaidAmount,
+          isRepaid: newPaidAmount >= loan.amount,
+        );
+        await DatabaseHelper.instance.updateLoan(updatedLoan);
+
+        allocations.add(LoanAllocation(
+          loan: loan,
+          allocated: allocated,
+          fullyRepaid: isFullyRepaid,
+        ));
+        remaining -= allocated;
+      }
+    }
+
+    await loadAllLoans();
+    return allocations;
+  }
+
+  /// Total outstanding for a specific person and type.
+  double totalOutstandingFor(String personName, String type) {
+    double total = 0;
+    for (var loan in _loans) {
+      if (loan.type == type &&
+          loan.name.toLowerCase() == personName.toLowerCase() &&
+          !loan.isRepaid) {
+        total += loan.remaining;
+      }
+    }
+    return total;
+  }
+
+  /// Count of active (unpaid) loans for a specific person and type.
+  int activeLoanCountFor(String personName, String type) {
+    return _loans.where((l) =>
+        l.type == type &&
+        l.name.toLowerCase() == personName.toLowerCase() &&
+        !l.isRepaid &&
+        l.remaining > 0).length;
+  }
+
   // --- Dashboard Computed Values ---
 
   /// Outstanding borrowed amount (money you still owe someone).

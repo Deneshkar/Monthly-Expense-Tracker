@@ -52,7 +52,7 @@ class PersonDetailsScreen extends StatelessWidget {
           return CustomScrollView(
             slivers: [
               SliverAppBar(
-                expandedHeight: 220,
+                expandedHeight: 260,
                 pinned: true,
                 backgroundColor: typeColor,
                 foregroundColor: Colors.white,

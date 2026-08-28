@@ -66,8 +66,10 @@ class PersonDetailsScreen extends StatelessWidget {
                 flexibleSpace: FlexibleSpaceBar(
                   background: Container(
                     color: typeColor,
-                    padding: const EdgeInsets.fromLTRB(20, 70, 20, 16),
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
+                    alignment: Alignment.center,
                     child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
                         Text(
@@ -155,7 +157,7 @@ class PersonDetailsScreen extends StatelessWidget {
               if (activeLoans.isNotEmpty) ...[
                 const SliverToBoxAdapter(
                   child: Padding(
-                    padding: EdgeInsets.fromLTRB(20, 24, 20, 8),
+                    padding: EdgeInsets.fromLTRB(20, 12, 20, 8),
                     child: Text(
                       'ACTIVE TRANSACTIONS',
                       style: TextStyle(
@@ -610,12 +612,15 @@ class _TransactionCard extends StatelessWidget {
                 TextButton.icon(
                   onPressed: onRepayment,
                   icon: const Icon(Icons.add_rounded, size: 15),
-                  label: Text(
-                    isBorrowed ? 'Record Repayment' : 'Record Return',
-                    style: const TextStyle(
-                      fontFamily: AppTypography.fontFamily,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
+                  label: Flexible(
+                    child: Text(
+                      isBorrowed ? 'Record Repayment' : 'Record Return',
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontFamily: AppTypography.fontFamily,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                   style: TextButton.styleFrom(
